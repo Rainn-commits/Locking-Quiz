@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\PasswordResetOtp;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+
 
 class AuthController extends Controller
 {
@@ -62,5 +64,151 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Logout berhasil']);
+    }
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        $user = User::where('email', $data['email'])->first();
+
+        if (! $user) {
+            return response()->json([
+                'message' => 'Jika email terdaftar, OTP telah dikirim.'], 200);
+        }
+
+        $this->sendOtpEmail($user);
+
+        return response()->json(['message' => 'Jika email terdaftar, OTP telah dikirim.']);
+    }
+
+    public function resendOtp(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        $user = User::where('email', $data['email'])->first();
+
+        if (! $user) {
+            return response()->json([
+                'message' => 'Jika email terdaftar, OTP telah dikirim.'], 200);
+        }
+
+        $this->sendOtpEmail($user);
+
+        return response()->json(['message' => 'Jika email terdaftar, OTP telah dikirim.']);
+    }
+
+    public function verifyOtp(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'otp'   => ['required', 'string', 'digits:6'],
+        ]);
+
+        $user = User::where('email', $data['email'])->first();
+
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'email' => ['Email tidak ditemukan.'],
+            ]);
+        }
+
+        $otp = $this->ambilOtpAktif($user);
+        $this->validasiOtp($otp, $data['otp']);
+
+        $otp->update(['verified_at' => now()]);
+
+        return response()->json(['message' => 'OTP berhasil diverifikasi.']);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email'                 => ['required', 'email'],
+            'otp'                   => ['required', 'string', 'digits:6'],
+            'password'              => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = User::where('email', $data['email'])->first();
+
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'email' => ['Email tidak ditemukan.'],
+            ]);
+        }
+
+        $otp = $this->ambilOtpAktif($user);
+        $this->validasiOtp($otp, $data['otp']);
+
+        if (! $otp->verified_at) {
+            throw ValidationException::withMessages([
+                'otp' => ['OTP belum diverifikasi.'],
+            ]);
+        }
+
+        $user->resetPassword($data['password']);
+        $otp->update(['used' => true]);
+
+        return response()->json(['message' => 'Password berhasil direset.']);
+    }
+    private function sendOtpEmail(User $user): void
+    {
+        PasswordResetOtp::where('user_id', $user->id)
+            ->where('used', false)
+            ->update(['used' => true]);        
+            $kode = (string) random_int(100000, 999999);
+            PasswordResetOtp::create([
+                'user_id' => $user->id,
+                'otp_hash' => Hash::make($kode),
+                'expires_at' => now()->addMinutes(10),
+                'attempts' => 0,
+                'used' => false,
+            ]);
+            Mail::raw("Kode OTP reset password kamu: {$kode}. Berlaku 10 menit.", function ($message) use (
+                $user) {
+                $message->to($user->email)->subject('Kode OTP Reset Password');
+            });
+    }
+
+    private function ambilOtpAktif(User $user): PasswordResetOtp
+    {
+        $otp = PasswordResetOtp::where('user_id', $user->id)
+            ->where('used', false)
+            ->latest()
+            ->first();
+
+        if (! $otp) {
+            throw ValidationException::withMessages([
+                'otp' => ['OTP tidak ditemukan atau sudah kedaluwarsa.'],
+            ]);
+        }
+
+        return $otp;
+    }
+
+    private function validasiOtp(PasswordResetOtp $otp, string $kode): void
+    {
+        if ($otp->expires_at->isPast()) {
+            throw ValidationException::withMessages([
+                'otp' => ['Kode kadaluwarsa.'],
+            ]);
+        }
+
+        if ($otp->attempts >= 5) {
+            $otp->update(['used' => true]);
+            throw ValidationException::withMessages([
+                'otp' => ['Terlalu banyak percobaan, minta OTP baru.'],
+            ]);
+        }
+
+        if (! Hash::check($kode, $otp->otp_hash)) {
+            $otp->increment('attempts');
+            throw ValidationException::withMessages([
+                'otp' => ['OTP salah.'],
+            ]);
+        }
     }
 }
