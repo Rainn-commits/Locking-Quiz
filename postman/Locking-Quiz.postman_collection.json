@@ -27,6 +27,10 @@
     {
       "key": "siswa_id",
       "value": ""
+    },
+    {
+      "key": "quiz_id",
+      "value": ""
     }
   ],
   "item": [
@@ -476,6 +480,54 @@
               ]
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "Guru - Soal",
+      "item": [
+        {
+          "name": "Import soal dari CSV",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "soal.csv"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/quizzes/{{quiz_id}}/questions/import"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

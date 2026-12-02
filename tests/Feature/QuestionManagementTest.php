@@ -204,4 +204,69 @@ class QuestionManagementTest extends TestCase
 
         $this->assertSame('published', $quiz->fresh()->status);
     }
+
+    public function test_valid_csv_import_creates_questions_and_returns_201(): void
+    {
+        $guru = User::factory()->guru()->create();
+        $quiz = Quiz::factory()->for($guru, 'creator')->create();
+        Sanctum::actingAs($guru);
+
+        $csv = "soal,a,b,c,d,e,jawaban\n\"Berapa 2 + 2?\",3,4,5,6,,b\n";
+
+        $this->post("/api/quizzes/{$quiz->id}/questions/import", [
+            'file' => UploadedFile::fake()->createWithContent('soal.csv', $csv),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('message', '1 soal berhasil diimpor')
+            ->assertJsonCount(4, 'questions.0.options');
+
+        $question = Question::firstWhere('prompt', 'Berapa 2 + 2?');
+        $this->assertNotNull($question);
+        $this->assertSame($quiz->id, $question->quiz_id);
+        $this->assertSame(1, $question->options()->where('is_correct', true)->count());
+        $this->assertSame('4', $question->options()->where('is_correct', true)->firstOrFail()->option_text);
+    }
+
+    public function test_csv_import_with_unmatched_answer_returns_422_and_saves_nothing(): void
+    {
+        $guru = User::factory()->guru()->create();
+        $quiz = Quiz::factory()->for($guru, 'creator')->create();
+        Sanctum::actingAs($guru);
+
+        $csv = "soal,a,b,c,d,e,jawaban\n\"Berapa 2 + 2?\",3,4,5,6,,z\n";
+
+        $this->post("/api/quizzes/{$quiz->id}/questions/import", [
+            'file' => UploadedFile::fake()->createWithContent('soal.csv', $csv),
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Ada baris yang tidak valid. Tidak ada soal yang disimpan.')
+            ->assertJsonPath('errors.0', 'Baris 2: jawaban "z" tidak cocok dengan pilihan yang terisi.');
+
+        $this->assertSame(0, Question::where('quiz_id', $quiz->id)->count());
+    }
+
+    public function test_other_guru_receives_403_when_importing_questions(): void
+    {
+        $quiz = Quiz::factory()->for(User::factory()->guru()->create(), 'creator')->create();
+        Sanctum::actingAs(User::factory()->guru()->create());
+
+        $csv = "soal,a,b,c,d,jawaban\n\"Berapa 2 + 2?\",3,4,5,,a\n";
+
+        $this->post("/api/quizzes/{$quiz->id}/questions/import", [
+            'file' => UploadedFile::fake()->createWithContent('soal.csv', $csv),
+        ])->assertForbidden();
+
+        $this->assertSame(0, Question::where('quiz_id', $quiz->id)->count());
+    }
+
+    public function test_guest_receives_401_when_importing_questions(): void
+    {
+        $quiz = Quiz::factory()->create();
+
+        $csv = "soal,a,b,c,d,jawaban\n\"Berapa 2 + 2?\",3,4,5,,a\n";
+
+        $this->post("/api/quizzes/{$quiz->id}/questions/import", [
+            'file' => UploadedFile::fake()->createWithContent('soal.csv', $csv),
+        ])->assertUnauthorized();
+    }
 }

@@ -11,10 +11,10 @@ use App\Http\Controllers\Admin\SiswaBannedController;
 use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BiodataController;
-use App\Http\Controllers\Api\UnlockTokenController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\SubjectController;
+use App\Http\Controllers\Api\UnlockTokenController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:10,1')->group(function () {
@@ -28,22 +28,23 @@ Route::middleware('throttle:10,1')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 });
 
 Route::prefix('biodata')->where(['id' => '[0-9]+'])->group(function () {
-    Route::post('/', [BiodataController::class, 'mulai']);                
-    Route::get('/{id}', [BiodataController::class, 'show']);             
-    Route::put('/{id}/nama', [BiodataController::class, 'simpanNama']);       
-    Route::put('/{id}/nis', [BiodataController::class, 'simpanNis']);         
-    Route::put('/{id}/jurusan', [BiodataController::class, 'simpanJurusan']); 
-    Route::put('/{id}/tingkat', [BiodataController::class, 'simpanTingkat']); 
-    Route::get('/{id}/kelas', [BiodataController::class, 'kelas']);           
-    Route::put('/{id}/kelas', [BiodataController::class, 'simpanKelas']);     
+    Route::post('/', [BiodataController::class, 'mulai']);
+    Route::get('/{id}', [BiodataController::class, 'show']);
+    Route::put('/{id}/nama', [BiodataController::class, 'simpanNama']);
+    Route::put('/{id}/nis', [BiodataController::class, 'simpanNis']);
+    Route::put('/{id}/jurusan', [BiodataController::class, 'simpanJurusan']);
+    Route::put('/{id}/tingkat', [BiodataController::class, 'simpanTingkat']);
+    Route::get('/{id}/kelas', [BiodataController::class, 'kelas']);
+    Route::put('/{id}/kelas', [BiodataController::class, 'simpanKelas']);
 });
 
-Route::get('/jurusan', [BiodataController::class, 'jurusan']);       
-Route::get('/tingkat-kelas', [BiodataController::class, 'tingkat']); 
+Route::get('/jurusan', [BiodataController::class, 'jurusan']);
+Route::get('/tingkat-kelas', [BiodataController::class, 'tingkat']);
 
 Route::prefix('admin')->group(function () {
     Route::post('login', [AdminAuthController::class, 'login'])->middleware('throttle:10,1');
@@ -91,4 +92,5 @@ Route::middleware(['auth:sanctum', 'can:manage-question'])->group(function () {
             ->only(['index', 'store', 'show', 'update', 'destroy']);
         Route::post('quizzes/{quiz}/publish', [QuizController::class, 'publish']);
     });
+    Route::post('quizzes/{quiz}/questions/import', [QuestionController::class, 'import']);
 });
