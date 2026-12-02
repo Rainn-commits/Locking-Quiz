@@ -12,7 +12,9 @@ use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BiodataController;
 use App\Http\Controllers\Api\QuestionController;
+use App\Http\Controllers\Api\QuizAttemptController;
 use App\Http\Controllers\Api\QuizController;
+use App\Http\Controllers\Api\SiswaQuizController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\UnlockTokenController;
 use Illuminate\Support\Facades\Route;
@@ -93,4 +95,16 @@ Route::middleware(['auth:sanctum', 'can:manage-question'])->group(function () {
         Route::post('quizzes/{quiz}/publish', [QuizController::class, 'publish']);
     });
     Route::post('quizzes/{quiz}/questions/import', [QuestionController::class, 'import']);
+});
+
+Route::middleware(['auth:sanctum', 'role:siswa'])->prefix('siswa')->group(function () {
+    Route::get('quizzes', [SiswaQuizController::class, 'index']);
+    Route::get('quizzes/{quiz}', [SiswaQuizController::class, 'show']);
+
+    Route::post('quizzes/{quiz}/attempts', [QuizAttemptController::class, 'start']);
+
+    Route::get('attempts/{attempt}', [QuizAttemptController::class, 'show']);
+    Route::post('attempts/{attempt}/answers', [QuizAttemptController::class, 'saveAnswer']);
+    Route::post('attempts/{attempt}/submit', [QuizAttemptController::class, 'submit']);
+    Route::get('attempts/{attempt}/result', [QuizAttemptController::class, 'result']);
 });

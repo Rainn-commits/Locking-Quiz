@@ -78,7 +78,7 @@ class User extends Authenticatable
     public function resetPassword(string $passwordBaru): void
     {
         $this->forceFill([
-            'password'       => $passwordBaru,
+            'password' => $passwordBaru,
             'remember_token' => null,
         ])->save();
 
@@ -88,5 +88,10 @@ class User extends Authenticatable
     public function quizzes(): HasMany
     {
         return $this->hasMany(Quiz::class, 'creator_id');
+    }
+
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(QuizAttempt::class);
     }
 }

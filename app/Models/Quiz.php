@@ -23,9 +23,21 @@ class Quiz extends Model
         'start_at',
         'end_at',
         'duration_minutes',
+        'passing_score',
     ];
 
     protected $appends = ['subject_image_url'];
+
+    protected $attributes = [
+        'passing_score' => 70,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'passing_score' => 'integer',
+        ];
+    }
 
     protected static function booted(): void
     {
@@ -53,5 +65,10 @@ class Quiz extends Model
     public function questions(): HasMany
     {
         return $this->hasMany(Question::class);
+    }
+
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(QuizAttempt::class);
     }
 }

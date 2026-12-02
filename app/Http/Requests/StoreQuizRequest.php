@@ -30,6 +30,7 @@ class StoreQuizRequest extends FormRequest
                 Rule::when($this->filled('start_at'), ['after:start_at']),
             ],
             'duration_minutes' => ['nullable', 'integer', 'min:1'],
+            'passing_score' => ['sometimes', 'integer', 'min:0', 'max:100'],
         ];
     }
 

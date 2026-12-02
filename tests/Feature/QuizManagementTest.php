@@ -40,6 +40,36 @@ class QuizManagementTest extends TestCase
         ]);
     }
 
+    public function test_passing_score_is_saved_and_defaults_to_seventy(): void
+    {
+        $guru = User::factory()->guru()->create();
+        Sanctum::actingAs($guru);
+
+        $this->postJson('/api/quizzes', [
+            'title' => 'Quiz Default',
+            'subject' => 'IPA',
+        ])->assertCreated()->assertJsonPath('quiz.passing_score', 70);
+
+        $this->postJson('/api/quizzes', [
+            'title' => 'Quiz Custom',
+            'subject' => 'IPA',
+            'passing_score' => 85,
+        ])->assertCreated()->assertJsonPath('quiz.passing_score', 85);
+
+        $this->assertDatabaseHas('quizzes', ['title' => 'Quiz Custom', 'passing_score' => 85]);
+    }
+
+    public function test_passing_score_out_of_range_is_rejected(): void
+    {
+        Sanctum::actingAs(User::factory()->guru()->create());
+
+        $this->postJson('/api/quizzes', [
+            'title' => 'Quiz',
+            'subject' => 'IPA',
+            'passing_score' => 150,
+        ])->assertUnprocessable()->assertJsonValidationErrors('passing_score');
+    }
+
     public function test_siswa_receives_403_when_creating_quiz(): void
     {
         Sanctum::actingAs(User::factory()->create());
