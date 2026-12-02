@@ -21,6 +21,12 @@ class Question extends Model
 
     protected static function booted(): void
     {
+        // Baris question_options terhapus lewat cascade database (tanpa event model),
+        // jadi file gambar pilihan dibersihkan di sini selagi barisnya masih ada.
+        static::deleting(function (Question $question): void {
+            $question->options()->get()->each->deleteImageFile();
+        });
+
         static::deleted(function (Question $question): void {
             if ($question->image_path) {
                 Storage::disk('public')->delete($question->image_path);

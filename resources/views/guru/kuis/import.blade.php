@@ -1,0 +1,234 @@
+@extends('guru.layouts.app')
+
+@section('title', 'Impor Soal · ' . $quiz->title)
+@section('heading', 'Impor Soal')
+@section('subheading', $quiz->title . ' · ' . $quiz->subject)
+
+@section('actions')
+    <a href="{{ route('guru.kuis.index') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali</a>
+@endsection
+
+@section('content')
+@if (session('csv_errors'))
+    <div class="csv-errors">
+        <b>Perbaiki baris berikut di file CSV, lalu unggah ulang:</b>
+        <ul>
+            @foreach (session('csv_errors') as $err)
+                <li>{{ $err }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
+<div class="import-grid">
+    {{-- Unggah --}}
+    <div class="card">
+        <div class="card-head"><h2>Unggah File CSV</h2></div>
+        <div class="card-body">
+            <form method="POST" action="{{ route('guru.kuis.import.store', $quiz) }}" enctype="multipart/form-data" id="form-impor">
+                @csrf
+                <label class="dropzone @error('file') is-invalid @enderror" id="dropzone">
+                    <input type="file" name="file" id="file" accept=".csv,text/csv" hidden>
+                    <span class="dz-icon">@include('admin.partials.icon', ['name' => 'upload'])</span>
+                    <b id="dz-title">Tarik file CSV ke sini</b>
+                    <small id="dz-sub">atau klik untuk memilih file (maks. 2 MB)</small>
+                </label>
+                @error('file') <span class="error">{{ $message }}</span> @enderror
+
+                <div id="preview" class="preview" hidden>
+                    <div class="preview-head">
+                        <b>Pratinjau</b>
+                        <span class="muted" id="preview-info"></span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>#</th><th>Soal</th><th>Pilihan</th><th>Jawaban</th></tr></thead>
+                            <tbody id="preview-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn" id="btn-batal" hidden>Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btn-impor" disabled>
+                        @include('admin.partials.icon', ['name' => 'upload']) Impor Soal
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Panduan format --}}
+    <div class="card">
+        <div class="card-head"><h2>Format CSV</h2></div>
+        <div class="card-body format-help">
+            <p>Baris pertama berisi judul kolom:</p>
+            <code class="code">soal,a,b,c,d,e,jawaban</code>
+            <ul>
+                <li><b>soal</b>: teks pertanyaan</li>
+                <li><b>a–e</b>: pilihan jawaban, minimal 2 (boleh dikosongkan)</li>
+                <li><b>jawaban</b>: huruf pilihan yang benar, misalnya <b>B</b></li>
+            </ul>
+            <p class="muted">CSV dari Excel (pemisah <b>;</b>) juga bisa dipakai. Kalau ada satu baris yang salah, tidak ada soal yang disimpan.</p>
+            <a href="{{ route('guru.kuis.template') }}" class="btn btn-navy btn-block">
+                @include('admin.partials.icon', ['name' => 'download']) Unduh Template CSV
+            </a>
+        </div>
+    </div>
+</div>
+
+{{-- Daftar soal --}}
+<div class="card" style="margin-top:20px">
+    <div class="card-head">
+        <h2>Soal di Kuis Ini</h2>
+        <span class="badge badge-ungu">{{ $quiz->questions->count() }} soal</span>
+    </div>
+
+    @if ($quiz->questions->isEmpty())
+        <div class="empty">
+            @include('admin.partials.icon', ['name' => 'inbox'])
+            Belum ada soal. Unggah file CSV untuk menambahkan soal.
+        </div>
+    @else
+        <ol class="soal-list">
+            @foreach ($quiz->questions as $soal)
+                <li class="soal">
+                    <div class="soal-top">
+                        <p class="soal-teks">{{ $soal->prompt }}</p>
+                        <div class="actions">
+                            <a href="{{ route('guru.kuis.soal.edit', [$quiz, $soal->id]) }}" class="btn btn-sm" title="Edit soal">
+                                @include('admin.partials.icon', ['name' => 'edit']) Edit
+                            </a>
+                            <form method="POST" action="{{ route('guru.kuis.soal.destroy', [$quiz, $soal->id]) }}"
+                                  onsubmit="return confirm('Hapus soal ini?')">
+                                @csrf @method('DELETE')
+                                <button class="btn btn-danger btn-sm" title="Hapus soal">@include('admin.partials.icon', ['name' => 'trash'])</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="opsi-list">
+                        @foreach ($soal->options as $i => $opsi)
+                            <span class="opsi {{ $opsi->is_correct ? 'benar' : '' }}">
+                                <b>{{ chr(65 + $i) }}</b> {{ $opsi->option_text }}
+                                @if ($opsi->is_correct) @include('admin.partials.icon', ['name' => 'check']) @endif
+                            </span>
+                        @endforeach
+                    </div>
+                </li>
+            @endforeach
+        </ol>
+    @endif
+</div>
+@endsection
+
+@push('scripts')
+<script>
+(function () {
+    const input = document.getElementById('file');
+    const zone = document.getElementById('dropzone');
+    const title = document.getElementById('dz-title');
+    const sub = document.getElementById('dz-sub');
+    const preview = document.getElementById('preview');
+    const body = document.getElementById('preview-body');
+    const info = document.getElementById('preview-info');
+    const btnImpor = document.getElementById('btn-impor');
+    const btnBatal = document.getElementById('btn-batal');
+
+    // Parser CSV sederhana (mendukung tanda kutip) hanya untuk pratinjau.
+    // Validasi sebenarnya tetap dilakukan di server.
+    function parseCsv(text) {
+        text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+        const first = text.split('\n')[0] || '';
+        const sep = (first.split(';').length > first.split(',').length) ? ';' : ',';
+        const rows = []; let row = []; let cell = ''; let q = false;
+        for (let i = 0; i < text.length; i++) {
+            const c = text[i];
+            if (q) {
+                if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+                else if (c === '"') q = false;
+                else cell += c;
+            } else if (c === '"') q = true;
+            else if (c === sep) { row.push(cell); cell = ''; }
+            else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+            else cell += c;
+        }
+        if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+        return rows.filter(r => r.some(v => v.trim() !== ''));
+    }
+
+    function esc(s) {
+        return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    }
+
+    function reset() {
+        input.value = '';
+        zone.classList.remove('has-file');
+        title.textContent = 'Tarik file CSV ke sini';
+        sub.textContent = 'atau klik untuk memilih file (maks. 2 MB)';
+        preview.hidden = true; btnBatal.hidden = true; btnImpor.disabled = true;
+    }
+
+    function show(file) {
+        if (!file) return reset();
+        zone.classList.add('has-file');
+        title.textContent = file.name;
+        sub.textContent = (file.size / 1024).toFixed(1) + ' KB · klik untuk mengganti';
+        btnBatal.hidden = false;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            const rows = parseCsv(String(reader.result));
+            const header = (rows.shift() || []).map(h => h.trim().toLowerCase());
+            const col = n => header.indexOf(n);
+            const huruf = ['a', 'b', 'c', 'd', 'e'];
+
+            if (col('soal') < 0 || col('jawaban') < 0) {
+                body.innerHTML = '<tr><td colspan="4" class="error">Header harus berisi kolom "soal" dan "jawaban".</td></tr>';
+                info.textContent = '';
+                preview.hidden = false; btnImpor.disabled = true;
+                return;
+            }
+
+            let salah = 0;
+            body.innerHTML = rows.map((r, i) => {
+                const jawab = (r[col('jawaban')] || '').trim().toLowerCase();
+                const opsi = huruf.filter(h => col(h) >= 0 && (r[col(h)] || '').trim() !== '');
+                const ok = (r[col('soal')] || '').trim() !== '' && opsi.length >= 2 && opsi.includes(jawab);
+                if (!ok) salah++;
+                const chips = opsi.map(h =>
+                    `<span class="opsi ${h === jawab ? 'benar' : ''}"><b>${h.toUpperCase()}</b> ${esc(r[col(h)].trim())}</span>`
+                ).join(' ');
+                return `<tr class="${ok ? '' : 'row-salah'}">
+                    <td class="muted">${i + 2}</td>
+                    <td>${esc((r[col('soal')] || '').trim()) || '<i class="error">kosong</i>'}</td>
+                    <td><div class="opsi-list">${chips}</div></td>
+                    <td>${ok ? '<span class="badge badge-hijau">' + jawab.toUpperCase() + '</span>'
+                             : '<span class="badge badge-merah">Periksa</span>'}</td>
+                </tr>`;
+            }).join('');
+
+            info.textContent = rows.length + ' soal' + (salah ? ' · ' + salah + ' baris perlu diperbaiki' : ' · siap diimpor');
+            preview.hidden = false;
+            btnImpor.disabled = rows.length === 0 || salah > 0;
+        };
+        reader.readAsText(file);
+    }
+
+    input.addEventListener('change', () => show(input.files[0]));
+    btnBatal.addEventListener('click', reset);
+
+    ['dragenter', 'dragover'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.remove('drag'); }));
+    zone.addEventListener('drop', ev => {
+        const f = ev.dataTransfer.files[0];
+        if (!f) return;
+        const dt = new DataTransfer(); dt.items.add(f); input.files = dt.files;
+        show(f);
+    });
+
+    document.getElementById('form-impor').addEventListener('submit', () => {
+        btnImpor.disabled = true; btnImpor.lastChild.textContent = ' Mengimpor…';
+    });
+})();
+</script>
+@endpush

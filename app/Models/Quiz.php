@@ -30,10 +30,12 @@ class Quiz extends Model
     protected static function booted(): void
     {
         static::deleting(function (Quiz $quiz): void {
-            $quiz->questions()->each(function (Question $question): void {
+            $quiz->questions()->with('options')->get()->each(function (Question $question): void {
                 if ($question->image_path) {
                     Storage::disk('public')->delete($question->image_path);
                 }
+
+                $question->options->each->deleteImageFile();
             });
         });
     }

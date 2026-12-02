@@ -269,4 +269,172 @@ class QuestionManagementTest extends TestCase
             'file' => UploadedFile::fake()->createWithContent('soal.csv', $csv),
         ])->assertUnauthorized();
     }
+
+    public function test_guru_creates_question_with_image_options(): void
+    {
+        Storage::fake('public');
+        $guru = User::factory()->guru()->create();
+        $quiz = Quiz::factory()->for($guru, 'creator')->create();
+        Sanctum::actingAs($guru);
+
+        $response = $this->post("/api/quizzes/{$quiz->id}/questions", [
+            'prompt' => 'Mana gambar kucing?',
+            'options' => [
+                ['image' => UploadedFile::fake()->image('a.png'), 'is_correct' => false],
+                ['text' => 'Kucing', 'image' => UploadedFile::fake()->image('b.png'), 'is_correct' => true],
+                ['text' => 'Tidak ada', 'is_correct' => false],
+            ],
+        ]);
+
+        $response->assertCreated()->assertJsonCount(3, 'question.options');
+
+        $options = Question::firstWhere('prompt', 'Mana gambar kucing?')->options()->orderBy('sort_order')->get();
+        Storage::disk('public')->assertExists($options[0]->image_path);
+        Storage::disk('public')->assertExists($options[1]->image_path);
+        $this->assertNull($options[2]->image_path);
+        $this->assertNull($options[0]->option_text);
+        $this->assertStringContainsString($options[1]->image_path, $response->json('question.options.1.image_url'));
+    }
+
+    public function test_option_without_text_and_image_is_rejected(): void
+    {
+        $guru = User::factory()->guru()->create();
+        $quiz = Quiz::factory()->for($guru, 'creator')->create();
+        Sanctum::actingAs($guru);
+
+        $this->postJson("/api/quizzes/{$quiz->id}/questions", $this->payload([
+            'options' => [
+                ['text' => '', 'is_correct' => false],
+                ['text' => '4', 'is_correct' => true],
+            ],
+        ]))->assertUnprocessable()
+            ->assertJsonValidationErrors('options.0.text');
+    }
+
+    public function test_update_keeps_option_image_when_id_is_sent_without_new_file(): void
+    {
+        Storage::fake('public');
+        $guru = User::factory()->guru()->create();
+        $quiz = Quiz::factory()->for($guru, 'creator')->create();
+        $question = Question::factory()->for($quiz)->create();
+        $path = Storage::disk('public')->putFile('question-options', UploadedFile::fake()->image('a.png'));
+        $a = QuestionOption::factory()->for($question)->create(['option_text' => null, 'image_path' => $path, 'sort_order' => 0]);
+        $b = QuestionOption::factory()->for($question)->correct()->create(['option_text' => 'B', 'sort_order' => 1]);
+        Sanctum::actingAs($guru);
+
+        $this->put("/api/quizzes/{$quiz->id}/questions/{$question->id}", [
+            'prompt' => 'Soal revisi',
+            'options' => [
+                ['id' => $a->id, 'is_correct' => false],
+                ['id' => $b->id, 'text' => 'B revisi', 'is_correct' => true],
+            ],
+        ])->assertOk();
+
+        $this->assertSame($path, $a->fresh()->image_path);
+        Storage::disk('public')->assertExists($path);
+        $this->assertSame('B revisi', $b->fresh()->option_text);
+        $this->assertSame(2, $question->options()->count());
+    }
+
+    public function test_update_replaces_and_removes_option_images(): void
+    {
+        Storage::fake('public');
+        $guru = User::factory()->guru()->create();
+        $quiz = Quiz::factory()->for($guru, 'creator')->create();
+        $question = Question::factory()->for($quiz)->create();
+        $oldA = Storage::disk('public')->putFile('question-options', UploadedFile::fake()->image('a.png'));
+        $oldB = Storage::disk('public')->putFile('question-options', UploadedFile::fake()->image('b.png'));
+        $a = QuestionOption::factory()->for($question)->create(['option_text' => 'A', 'image_path' => $oldA, 'sort_order' => 0]);
+        $b = QuestionOption::factory()->for($question)->correct()->create(['option_text' => 'B', 'image_path' => $oldB, 'sort_order' => 1]);
+        Sanctum::actingAs($guru);
+
+        $this->put("/api/quizzes/{$quiz->id}/questions/{$question->id}", [
+            'options' => [
+                ['id' => $a->id, 'image' => UploadedFile::fake()->image('baru.png'), 'is_correct' => false],
+                ['id' => $b->id, 'remove_image' => true, 'is_correct' => true],
+            ],
+        ])->assertOk();
+
+        $a->refresh();
+        $b->refresh();
+        $this->assertNotSame($oldA, $a->image_path);
+        Storage::disk('public')->assertMissing($oldA);
+        Storage::disk('public')->assertExists($a->image_path);
+        $this->assertNull($b->image_path);
+        Storage::disk('public')->assertMissing($oldB);
+    }
+
+    public function test_update_rejects_option_left_empty_after_removing_its_only_image(): void
+    {
+        Storage::fake('public');
+        $guru = User::factory()->guru()->create();
+        $quiz = Quiz::factory()->for($guru, 'creator')->create();
+        $question = Question::factory()->for($quiz)->create();
+        $path = Storage::disk('public')->putFile('question-options', UploadedFile::fake()->image('a.png'));
+        $a = QuestionOption::factory()->for($question)->create(['option_text' => null, 'image_path' => $path]);
+        $b = QuestionOption::factory()->for($question)->correct()->create(['option_text' => 'B']);
+        Sanctum::actingAs($guru);
+
+        $this->putJson("/api/quizzes/{$quiz->id}/questions/{$question->id}", [
+            'options' => [
+                ['id' => $a->id, 'remove_image' => true, 'is_correct' => false],
+                ['id' => $b->id, 'is_correct' => true],
+            ],
+        ])->assertUnprocessable();
+
+        Storage::disk('public')->assertExists($path);
+    }
+
+    public function test_update_removes_omitted_options_and_their_images_and_rejects_foreign_ids(): void
+    {
+        Storage::fake('public');
+        $guru = User::factory()->guru()->create();
+        $quiz = Quiz::factory()->for($guru, 'creator')->create();
+        $question = Question::factory()->for($quiz)->create();
+        $path = Storage::disk('public')->putFile('question-options', UploadedFile::fake()->image('a.png'));
+        $a = QuestionOption::factory()->for($question)->create(['option_text' => 'A', 'image_path' => $path]);
+        $b = QuestionOption::factory()->for($question)->correct()->create(['option_text' => 'B']);
+        $foreign = QuestionOption::factory()->create(['option_text' => 'X']);
+        Sanctum::actingAs($guru);
+        $url = "/api/quizzes/{$quiz->id}/questions/{$question->id}";
+
+        $this->putJson($url, [
+            'options' => [
+                ['id' => $b->id, 'is_correct' => true],
+                ['id' => $foreign->id, 'is_correct' => false],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors('options.1.id');
+
+        $this->putJson($url, [
+            'options' => [
+                ['id' => $b->id, 'is_correct' => true],
+                ['text' => 'C baru', 'is_correct' => false],
+            ],
+        ])->assertOk();
+
+        $this->assertDatabaseMissing('question_options', ['id' => $a->id]);
+        Storage::disk('public')->assertMissing($path);
+        $this->assertSame(['B', 'C baru'], $question->options()->orderBy('sort_order')->pluck('option_text')->all());
+    }
+
+    public function test_deleting_question_and_quiz_removes_option_images(): void
+    {
+        Storage::fake('public');
+        $guru = User::factory()->guru()->create();
+        $quiz = Quiz::factory()->for($guru, 'creator')->create();
+        $q1 = Question::factory()->for($quiz)->create();
+        $q2 = Question::factory()->for($quiz)->create();
+        $p1 = Storage::disk('public')->putFile('question-options', UploadedFile::fake()->image('a.png'));
+        $p2 = Storage::disk('public')->putFile('question-options', UploadedFile::fake()->image('b.png'));
+        QuestionOption::factory()->for($q1)->create(['image_path' => $p1]);
+        QuestionOption::factory()->for($q2)->create(['image_path' => $p2]);
+        Sanctum::actingAs($guru);
+
+        $this->deleteJson("/api/quizzes/{$quiz->id}/questions/{$q1->id}")->assertOk();
+        Storage::disk('public')->assertMissing($p1);
+        Storage::disk('public')->assertExists($p2);
+
+        $this->deleteJson("/api/quizzes/{$quiz->id}")->assertOk();
+        Storage::disk('public')->assertMissing($p2);
+    }
 }

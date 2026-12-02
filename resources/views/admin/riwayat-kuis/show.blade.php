@@ -52,6 +52,9 @@
                     @foreach ($soal->options as $opsi)
                         <li @if ($opsi->is_correct) style="font-weight:600;color:#17734d" @endif>
                             {{ $opsi->option_text }}
+                            @if ($opsi->image_url)
+                                <div><img src="{{ $opsi->image_url }}" alt="Gambar pilihan {{ chr(65 + $loop->index) }}" style="max-width:160px;margin-top:6px;border-radius:8px"></div>
+                            @endif
                             @if ($opsi->is_correct)
                                 <span class="badge badge-hijau">Jawaban benar</span>
                             @endif

@@ -30,15 +30,19 @@ class QuestionController extends Controller
     {
         $data = $request->validated();
 
-        $question = $quiz->questions()->create([
-            'prompt' => $data['prompt'],
-            'image_path' => $request->hasFile('image')
-                ? $request->file('image')->store('questions', 'public')
-                : null,
-            'sort_order' => $quiz->questions()->count(),
-        ]);
+        $question = DB::transaction(function () use ($request, $quiz, $data) {
+            $question = $quiz->questions()->create([
+                'prompt' => $data['prompt'],
+                'image_path' => $request->hasFile('image')
+                    ? $request->file('image')->store('questions', 'public')
+                    : null,
+                'sort_order' => $quiz->questions()->count(),
+            ]);
 
-        $this->syncOptions($question, $data['options']);
+            $this->createOptions($question, $data['options'], $request);
+
+            return $question;
+        });
 
         return response()->json([
             'message' => 'Soal berhasil dibuat',
@@ -75,8 +79,7 @@ class QuestionController extends Controller
         $question->save();
 
         if (array_key_exists('options', $data)) {
-            $question->options()->delete();
-            $this->syncOptions($question, $data['options']);
+            DB::transaction(fn () => $this->syncOptions($question, $data['options'], $request));
         }
 
         return response()->json([
@@ -136,7 +139,7 @@ class QuestionController extends Controller
                     'sort_order' => $order++,
                 ]);
 
-                $this->syncOptions($question, $item['options']);
+                $this->createOptions($question, $item['options']);
 
                 return $question->load('options');
             });
@@ -149,16 +152,72 @@ class QuestionController extends Controller
     }
 
     /**
-     * @param  array<int, array{text: string, is_correct: mixed}>  $options
+     * Buat pilihan jawaban baru. Gambar pilihan diambil dari berkas options[i][image] bila ada.
+     *
+     * @param  array<int|string, array<string, mixed>>  $options
      */
-    private function syncOptions(Question $question, array $options): void
+    private function createOptions(Question $question, array $options, ?Request $request = null): void
     {
-        foreach ($options as $index => $option) {
+        $position = 0;
+
+        foreach ($options as $key => $option) {
             $question->options()->create([
-                'option_text' => $option['text'],
+                'option_text' => $option['text'] ?? null,
+                'image_path' => $this->storeOptionImage($request, $key),
                 'is_correct' => filter_var($option['is_correct'], FILTER_VALIDATE_BOOLEAN),
-                'sort_order' => $index,
+                'sort_order' => $position++,
             ]);
         }
+    }
+
+    /**
+     * Samakan pilihan soal dengan kiriman: yang punya "id" diperbarui di tempat (gambar lama
+     * dipertahankan kecuali diganti/dibuang), yang tanpa "id" dibuat baru, sisanya dihapus.
+     *
+     * @param  array<int|string, array<string, mixed>>  $options
+     */
+    private function syncOptions(Question $question, array $options, Request $request): void
+    {
+        $existing = $question->options()->get()->keyBy('id');
+        $kept = [];
+        $position = 0;
+
+        foreach ($options as $key => $item) {
+            $attributes = [
+                'option_text' => $item['text'] ?? null,
+                'is_correct' => filter_var($item['is_correct'], FILTER_VALIDATE_BOOLEAN),
+                'sort_order' => $position++,
+            ];
+
+            $newImage = $this->storeOptionImage($request, $key);
+            $option = isset($item['id']) ? $existing->get((int) $item['id']) : null;
+
+            if ($option === null) {
+                $question->options()->create($attributes + ['image_path' => $newImage]);
+
+                continue;
+            }
+
+            if ($newImage !== null) {
+                $option->deleteImageFile();
+                $attributes['image_path'] = $newImage;
+            } elseif (filter_var($item['remove_image'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $option->deleteImageFile();
+                $attributes['image_path'] = null;
+            }
+
+            $option->update($attributes);
+            $kept[] = $option->id;
+        }
+
+        // Dihapus satu per satu agar file gambarnya ikut terbuang lewat event model.
+        $existing->except($kept)->each->delete();
+    }
+
+    private function storeOptionImage(?Request $request, int|string $key): ?string
+    {
+        $file = $request?->file("options.$key.image");
+
+        return $file?->store('question-options', 'public');
     }
 }

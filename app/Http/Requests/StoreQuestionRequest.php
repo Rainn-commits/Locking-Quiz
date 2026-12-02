@@ -13,6 +13,8 @@ class StoreQuestionRequest extends FormRequest
     }
 
     /**
+     * Pilihan jawaban boleh berupa teks, gambar (multipart: options[i][image]), atau keduanya.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -21,7 +23,8 @@ class StoreQuestionRequest extends FormRequest
             'prompt' => ['required', 'string'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'options' => ['required', 'array', 'min:2'],
-            'options.*.text' => ['required', 'string', 'max:255'],
+            'options.*.text' => ['nullable', 'string', 'max:255'],
+            'options.*.image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'options.*.is_correct' => ['required', 'boolean'],
         ];
     }
@@ -33,6 +36,9 @@ class StoreQuestionRequest extends FormRequest
     {
         return [
             'options.min' => 'Minimal dua pilihan jawaban.',
+            'options.*.image.image' => 'Gambar pilihan jawaban harus berupa gambar.',
+            'options.*.image.mimes' => 'Gambar pilihan jawaban harus berformat jpg, jpeg, png, atau webp.',
+            'options.*.image.max' => 'Ukuran gambar pilihan jawaban maksimal 2 MB.',
         ];
     }
 
@@ -53,6 +59,21 @@ class StoreQuestionRequest extends FormRequest
             if ($correct !== 1) {
                 $validator->errors()->add('options', 'Harus ada tepat satu jawaban benar.');
             }
+
+            foreach ($options as $index => $option) {
+                if (is_array($option) && ! $this->optionHasContent($index, $option)) {
+                    $validator->errors()->add("options.$index.text", 'Pilihan jawaban harus berisi teks atau gambar.');
+                }
+            }
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $option
+     */
+    protected function optionHasContent(int|string $index, array $option): bool
+    {
+        return trim((string) ($option['text'] ?? '')) !== ''
+            || $this->hasFile("options.$index.image");
     }
 }
