@@ -6,7 +6,7 @@
     <title>Login Admin · Locking Quiz</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+    @include('admin.partials.style')
 </head>
 <body>
 <div class="auth-page">

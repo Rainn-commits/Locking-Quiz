@@ -7,18 +7,19 @@
     <title>@yield('title', 'Kuis Saya') · Guru Locking Quiz</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=poppins:400,500,600,700" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+    @include('admin.partials.style')
 </head>
 <body>
 @php $guru = auth()->user(); @endphp
 <div class="shell">
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
         <div class="brand">
             <div class="brand-logo">@include('admin.partials.icon', ['name' => 'lock'])</div>
             <div>
                 <b>LOCKING QUIZ</b>
                 <small>Panel Guru</small>
             </div>
+            <button type="button" class="menu-close" data-sidebar-tutup aria-label="Tutup menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
 
         <nav class="nav">
@@ -44,8 +45,16 @@
             </form>
         </div>
     </aside>
+    <div class="sidebar-backdrop" data-sidebar-tutup></div>
 
     <main class="main">
+        <div class="mobile-bar">
+            <button type="button" class="menu-btn" data-sidebar-buka aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+            <div class="mobile-brand">
+                <b>LOCKING QUIZ</b>
+                <small>Panel Guru</small>
+            </div>
+        </div>
         <header class="topbar">
             <div>
                 <h1>@yield('heading')</h1>
@@ -62,5 +71,6 @@
         </section>
     </main>
 </div>
+@stack('scripts')
 </body>
 </html>
