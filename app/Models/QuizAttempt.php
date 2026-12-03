@@ -41,6 +41,11 @@ class QuizAttempt extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function violations(): HasMany
+    {
+        return $this->hasMany(QuizViolation::class);
+    }
+
     public function answers(): HasMany
     {
         return $this->hasMany(QuizAttemptAnswer::class);

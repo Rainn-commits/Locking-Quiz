@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\Storage;
 
 class Quiz extends Model
 {
-    /** @use HasFactory<QuizFactory> */
     use HasFactory;
+
+    public const DEFAULT_MAKS_PELANGGARAN = 3;
 
     protected $fillable = [
         'title',
@@ -26,7 +27,9 @@ class Quiz extends Model
         'passing_score',
     ];
 
-    protected $appends = ['subject_image_url'];
+    protected $appends = ['subject_image_url', 'requires_access_code'];
+
+    protected $hidden = ['access_code'];
 
     protected $attributes = [
         'passing_score' => 70,
@@ -36,6 +39,7 @@ class Quiz extends Model
     {
         return [
             'passing_score' => 'integer',
+            'max_violations' => 'integer',
         ];
     }
 
@@ -50,6 +54,11 @@ class Quiz extends Model
                 $question->options->each->deleteImageFile();
             });
         });
+    }
+
+    protected function requiresAccessCode(): Attribute
+    {
+        return Attribute::get(fn (): bool => filled($this->access_code));
     }
 
     protected function subjectImageUrl(): Attribute

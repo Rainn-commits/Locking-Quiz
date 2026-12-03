@@ -11,12 +11,19 @@ use App\Http\Controllers\Admin\SiswaBannedController;
 use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BiodataController;
+use App\Http\Controllers\Api\PengaturanUjianController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\QuizAttemptController;
 use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\SiswaQuizController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\UnlockTokenController;
+use App\Http\Controllers\Siswa\KodeAksesController;
+use App\Http\Controllers\Siswa\PelanggaranController;
+use App\Http\Controllers\Siswa\ProfilController as SiswaProfilController;
+use App\Http\Controllers\Siswa\RiwayatController as SiswaRiwayatController;
+use App\Http\Middleware\CekKodeAkses;
+use App\Http\Middleware\TolakSiswaTerkunci;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:10,1')->group(function () {
@@ -77,7 +84,7 @@ Route::prefix('admin')->group(function () {
     });
 });
 
-Route::middleware(['auth:sanctum', 'role:siswa', 'throttle:5,1'])
+Route::middleware(['auth:sanctum', 'role:siswa', 'throttle:5,1,unlock-token'])
     ->post('/unlock-token/redeem', [UnlockTokenController::class, 'redeem']);
 Route::middleware(['auth:sanctum', 'can:manage-question'])->group(function () {
     Route::get('/guru/ping', fn () => response()->json(['message' => 'Halo, Guru!']));
@@ -95,16 +102,28 @@ Route::middleware(['auth:sanctum', 'can:manage-question'])->group(function () {
         Route::post('quizzes/{quiz}/publish', [QuizController::class, 'publish']);
     });
     Route::post('quizzes/{quiz}/questions/import', [QuestionController::class, 'import']);
+
+    Route::get('quizzes/{quiz}/pengaturan-ujian', [PengaturanUjianController::class, 'show']);
+    Route::put('quizzes/{quiz}/pengaturan-ujian', [PengaturanUjianController::class, 'update']);
 });
 
 Route::middleware(['auth:sanctum', 'role:siswa'])->prefix('siswa')->group(function () {
     Route::get('quizzes', [SiswaQuizController::class, 'index']);
     Route::get('quizzes/{quiz}', [SiswaQuizController::class, 'show']);
 
-    Route::post('quizzes/{quiz}/attempts', [QuizAttemptController::class, 'start']);
+    Route::post('quizzes/{quiz}/attempts', [QuizAttemptController::class, 'start'])
+        ->middleware([TolakSiswaTerkunci::class, CekKodeAkses::class, 'throttle:10,1,siswa-kuis']);
 
     Route::get('attempts/{attempt}', [QuizAttemptController::class, 'show']);
-    Route::post('attempts/{attempt}/answers', [QuizAttemptController::class, 'saveAnswer']);
-    Route::post('attempts/{attempt}/submit', [QuizAttemptController::class, 'submit']);
+    Route::post('attempts/{attempt}/answers', [QuizAttemptController::class, 'saveAnswer'])->middleware(TolakSiswaTerkunci::class);
+    Route::post('attempts/{attempt}/submit', [QuizAttemptController::class, 'submit'])->middleware(TolakSiswaTerkunci::class);
     Route::get('attempts/{attempt}/result', [QuizAttemptController::class, 'result']);
+
+    Route::post('kode-akses', [KodeAksesController::class, 'cari'])->middleware('throttle:10,1,siswa-kuis');
+    Route::post('attempts/{attempt}/violations', [PelanggaranController::class, 'store'])->middleware('throttle:30,1,siswa-pelanggaran');
+    Route::get('riwayat', [SiswaRiwayatController::class, 'index']);
+
+    Route::get('profil', [SiswaProfilController::class, 'show']);
+    Route::put('profil', [SiswaProfilController::class, 'update']);
+    Route::put('profil/password', [SiswaProfilController::class, 'password']);
 });
