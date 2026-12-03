@@ -199,6 +199,11 @@ td .sub { display: block; color: var(--abu); font-size: 12px; }
 .auth-card .input::placeholder { color: #8f95c4; }
 .auth-card .input:focus { box-shadow: 0 0 0 3px rgba(244,132,111,.35); border-color: var(--koral); }
 .auth-card .btn-primary { padding: 12px; font-size: 15px; border-radius: 12px; }
+.input-password { position: relative; }
+.input-password .input { padding-right: 42px; }
+.toggle-password { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); border: 0; background: transparent; cursor: pointer; color: #8f95c4; padding: 4px; display: grid; place-items: center; }
+.toggle-password:hover { color: #fff; }
+.toggle-password svg { width: 18px; height: 18px; }
 
 @media (max-width: 1100px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
