@@ -47,6 +47,9 @@
             </div>
 
             <button type="submit" class="btn btn-primary btn-block">Login</button>
+                <p style="text-align: center; margin-top: 16px; font-size: 13px;">
+                <a href="{{ route('admin.login') }}">Login Admin</a>
+            </p>
         </form>
     </div>
 </div>

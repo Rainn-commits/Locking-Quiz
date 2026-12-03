@@ -57,10 +57,6 @@
             <button type="button" class="btn btn-primary btn-block" id="btn-reset" onclick="resetPassword()">Reset Password</button>
             <button type="button" class="btn btn-block" style="margin-top:10px;background:transparent;color:var(--ungu-tua)" onclick="sendOtp(true)">Kirim Ulang OTP</button>
         </div>
-
-        <p style="text-align:center;margin-top:18px;font-size:13px">
-            <a href="{{ route('admin.login') }}">Login Admin</a> · <a href="{{ route('guru.login') }}">Login Guru</a>
-        </p>
     </div>
 </div>
 
