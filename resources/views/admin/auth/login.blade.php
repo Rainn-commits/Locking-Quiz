@@ -28,18 +28,39 @@
 
             <div class="field">
                 <label for="password">Password</label>
-                <input id="password" name="password" type="password" class="input @error('password') is-invalid @enderror"
-                       placeholder="Masukkan password" autocomplete="current-password" required>
+                <div class="input-password">
+                    <input id="password" name="password" type="password" class="input @error('password') is-invalid @enderror"
+                           placeholder="Masukkan password" autocomplete="current-password" required>
+                    <button type="button" class="toggle-password" data-target="password" aria-label="Tampilkan password">
+                        <span class="icon-eye">@include('admin.partials.icon', ['name' => 'eye'])</span>
+                        <span class="icon-eye-off" style="display:none">@include('admin.partials.icon', ['name' => 'eye-off'])</span>
+                    </button>
+                </div>
                 @error('password') <span class="error">{{ $message }}</span> @enderror
             </div>
 
-            <label class="checkbox" style="margin-bottom:18px">
-                <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}> Ingat saya
-            </label>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+                <label class="checkbox" style="margin:0">
+                    <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}> Ingat saya
+                </label>
+                <a href="{{ route('password.forgot') }}" style="font-size:13px">Lupa password?</a>
+            </div>
 
             <button type="submit" class="btn btn-primary btn-block">Login</button>
         </form>
     </div>
 </div>
+<script>
+document.querySelectorAll('.toggle-password').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.querySelector('.icon-eye').style.display = show ? 'none' : '';
+        btn.querySelector('.icon-eye-off').style.display = show ? '' : 'none';
+        btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+    });
+});
+</script>
 </body>
 </html>

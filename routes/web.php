@@ -10,6 +10,8 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::view('/lupa-password', 'auth.forgot-password')->name('password.forgot');
+
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [Panel\AuthController::class, 'showLogin'])->name('login');
     Route::post('login', [Panel\AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
