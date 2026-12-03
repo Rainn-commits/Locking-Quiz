@@ -2,7 +2,11 @@
 
 @section('title', 'Kuis Saya')
 @section('heading', 'Kuis Saya')
-@section('subheading', 'Pilih kuis untuk melihat, menambah, atau mengedit soalnya.')
+@section('subheading', isset($kelas) && $kelas ? 'Kelas ' . $kelas->nama . ' · pilih kuis untuk melihat atau mengedit soalnya.' : 'Pilih kuis untuk melihat, menambah, atau mengedit soalnya.')
+
+@section('actions')
+    <a href="{{ route('guru.dashboard') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Pilih Kelas</a>
+@endsection
 
 @php
     $tgl = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->translatedFormat('d M Y, H:i') : '—';
@@ -11,10 +15,11 @@
 @section('content')
 <div class="card">
     <form method="GET" class="toolbar">
+        @if ($kelas)<input type="hidden" name="kelas_id" value="{{ $kelas->id }}">@endif
         <input type="search" name="q" value="{{ $q }}" class="input grow" placeholder="Cari judul kuis…">
         <button class="btn btn-navy">@include('admin.partials.icon', ['name' => 'search']) Cari</button>
         @if ($q !== '')
-            <a href="{{ route('guru.dashboard') }}" class="btn">Reset</a>
+            <a href="{{ route('guru.kuis.index', array_filter(['kelas_id' => $kelas?->id])) }}" class="btn">Reset</a>
         @endif
     </form>
 

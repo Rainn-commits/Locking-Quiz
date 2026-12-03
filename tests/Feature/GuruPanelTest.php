@@ -86,10 +86,30 @@ class GuruPanelTest extends TestCase
         Quiz::factory()->for($guru, 'creator')->create(['title' => 'Kuis Milik Saya']);
         Quiz::factory()->for($this->guru(), 'creator')->create(['title' => 'Kuis Guru Lain']);
 
-        $this->actingAs($guru)->get('/guru')
+        $this->actingAs($guru)->get('/guru/kuis')
             ->assertOk()
             ->assertSee('Kuis Milik Saya')
             ->assertDontSee('Kuis Guru Lain');
+    }
+
+    public function test_dashboard_shows_class_page_before_quizzes(): void
+    {
+        $guru = $this->guru();
+        $jurusan = \App\Models\Jurusan::create(['kode' => 'PBK', 'nama' => 'Perbankan']);
+        $tingkat = \App\Models\TingkatKelas::create(['angka' => 10, 'romawi' => 'X']);
+        $kelas = \App\Models\Kelas::simpan(['jurusan_id' => $jurusan->id, 'tingkat_id' => $tingkat->id, 'nomor' => 1]);
+        Quiz::factory()->for($guru, 'creator')->create(['title' => 'Kuis Milik Saya']);
+
+        $this->actingAs($guru)->get('/guru')
+            ->assertOk()
+            ->assertSee('X Perbankan 1')
+            ->assertSee(route('guru.kuis.index', ['kelas_id' => $kelas->id]), false)
+            ->assertDontSee('Kuis Milik Saya');
+
+        $this->actingAs($guru)->get(route('guru.kuis.index', ['kelas_id' => $kelas->id]))
+            ->assertOk()
+            ->assertSee('X Perbankan 1')
+            ->assertSee('Kuis Milik Saya');
     }
 
     public function test_edit_form_is_prefilled_with_question_and_options(): void

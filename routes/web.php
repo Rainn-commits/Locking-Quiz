@@ -49,7 +49,9 @@ Route::prefix('guru')->name('guru.')->group(function () {
 
     Route::middleware(EnsureGuruWeb::class)->group(function () {
         Route::post('logout', [Guru\AuthController::class, 'logout'])->name('logout');
-        Route::get('/', [Guru\QuizController::class, 'index'])->name('dashboard');
+        Route::get('/', [Guru\KelasController::class, 'index'])->name('dashboard');
+        Route::get('kelas', fn () => redirect()->route('guru.dashboard'))->name('kelas.index');
+        Route::get('kuis', [Guru\QuizController::class, 'index'])->name('kuis.index');
         Route::get('kuis/{quiz}', [Guru\QuizController::class, 'show'])->whereNumber('quiz')->name('kuis.show');
 
         Route::prefix('kuis/{quiz}/soal')->where(['quiz' => '[0-9]+', 'question' => '[0-9]+'])->scopeBindings()->group(function () {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
+use App\Models\Kelas;
 use App\Models\Quiz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -14,6 +15,7 @@ class QuizController extends Controller
     public function index(Request $request)
     {
         $q = trim((string) $request->query('q'));
+        $kelas = Kelas::find($request->integer('kelas_id') ?: null);
 
         $kuis = $request->user()->quizzes()
             ->withCount('questions')
@@ -22,7 +24,7 @@ class QuizController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('guru.kuis.index', ['kuis' => $kuis, 'q' => $q, 'daftarStatus' => self::STATUS]);
+        return view('guru.kuis.index', ['kuis' => $kuis, 'q' => $q, 'kelas' => $kelas, 'daftarStatus' => self::STATUS]);
     }
 
     public function show(Quiz $quiz)

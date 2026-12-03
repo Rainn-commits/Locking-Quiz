@@ -9,7 +9,7 @@
 @section('subheading', $kuis->subject . ' · ' . $kuis->questions->count() . ' soal')
 
 @section('actions')
-    <a href="{{ route('guru.dashboard') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali</a>
+    <a href="{{ route('guru.kuis.index') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali</a>
     <a href="{{ route('guru.soal.create', $kuis) }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Tambah Soal</a>
 @endsection
 
