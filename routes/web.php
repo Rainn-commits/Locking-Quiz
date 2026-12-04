@@ -5,6 +5,7 @@ use App\Http\Controllers\Panel;
 use App\Http\Middleware\EnsureAdminWeb;
 use App\Http\Middleware\EnsureGuruWeb;
 use Illuminate\Support\Facades\Route;
+use App\Http\Middleware\PreventBackHistory;
 
 Route::get('/', function () {
     return view('welcome');
@@ -16,7 +17,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [Panel\AuthController::class, 'showLogin'])->name('login');
     Route::post('login', [Panel\AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
 
-    Route::middleware(EnsureAdminWeb::class)->group(function () {
+    Route::middleware([EnsureAdminWeb::class, PreventBackHistory::class])->group(function () {
         Route::post('logout', [Panel\AuthController::class, 'logout'])->name('logout');
         Route::get('/', Panel\DashboardController::class)->name('dashboard');
 
@@ -47,7 +48,7 @@ Route::prefix('guru')->name('guru.')->group(function () {
     Route::get('login', [Guru\AuthController::class, 'showLogin'])->name('login');
     Route::post('login', [Guru\AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
 
-    Route::middleware(EnsureGuruWeb::class)->group(function () {
+    Route::middleware([EnsureGuruWeb::class, PreventBackHistory::class])->group(function () {
         Route::post('logout', [Guru\AuthController::class, 'logout'])->name('logout');
         Route::get('/', [Guru\KelasController::class, 'index'])->name('dashboard');
         Route::get('kelas', fn () => redirect()->route('guru.dashboard'))->name('kelas.index');
