@@ -53,6 +53,51 @@ class KuisController extends Controller
             ->with('success', 'Kuis dibuat. Sekarang impor soalnya dari file CSV.');
     }
 
+    public function edit(Request $request, Quiz $quiz)
+    {
+        $this->pastikanMilikGuru($request, $quiz);
+
+        $mapel = Schema::hasTable('subjects')
+            ? Subject::orderBy('name')->pluck('name')
+            : collect();
+
+        return view('guru.kuis.edit', compact('quiz', 'mapel'));
+    }
+
+    public function update(Request $request, Quiz $quiz)
+    {
+        $this->pastikanMilikGuru($request, $quiz);
+
+        $data = $request->validate([
+            'title'       => ['required', 'string', 'max:255'],
+            'subject'     => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string'],
+        ], [
+            'title.required'   => 'Judul kuis wajib diisi.',
+            'subject.required' => 'Mata pelajaran wajib diisi.',
+        ]);
+
+        $data['subject'] = Subject::canonicalName($data['subject']);
+        $quiz->update($data);
+
+        return redirect()->route('guru.kuis.show', $quiz)->with('success', 'Data kuis diperbarui.');
+    }
+
+    public function destroy(Request $request, Quiz $quiz)
+    {
+        $this->pastikanMilikGuru($request, $quiz);
+
+        $peserta = $quiz->attempts()->distinct('user_id')->count('user_id');
+        if ($peserta > 0) {
+            return back()->with('error', "Kuis \"{$quiz->title}\" sudah dikerjakan {$peserta} siswa, jadi tidak bisa dihapus agar nilainya tidak hilang.");
+        }
+
+        $judul = $quiz->title;
+        $quiz->delete();
+
+        return redirect()->route('guru.kuis.index')->with('success', "Kuis \"{$judul}\" dihapus.");
+    }
+
     public function import(Request $request, Quiz $quiz)
     {
         $this->pastikanMilikGuru($request, $quiz);
@@ -140,7 +185,6 @@ class KuisController extends Controller
             'correct.required' => 'Pilih jawaban yang benar.',
         ]);
 
-        // Ambil pilihan yang terisi, tetap ingat posisi aslinya (A–E)
         $opsi = collect($data['options'])
             ->map(fn ($teks, $i) => ['index' => $i, 'text' => trim((string) $teks)])
             ->filter(fn ($o) => $o['text'] !== '')

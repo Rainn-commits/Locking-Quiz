@@ -6,6 +6,7 @@
 
 @section('actions')
     <a href="{{ route('guru.dashboard') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Pilih Kelas</a>
+    <a href="{{ route('guru.kuis.create') }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Buat Kuis</a>
 @endsection
 
 @php
@@ -27,6 +28,9 @@
         <div class="empty">
             @include('admin.partials.icon', ['name' => 'inbox'])
             {{ $q !== '' ? 'Tidak ada kuis yang cocok.' : 'Anda belum memiliki kuis.' }}
+            @if ($q === '')
+                <div style="margin-top:12px"><a href="{{ route('guru.kuis.create') }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Buat Kuis Pertama</a></div>
+            @endif
         </div>
     @else
         <div class="table-wrap">
@@ -55,7 +59,15 @@
                         </td>
                         <td>
                             <div class="actions">
-                                <a href="{{ route('guru.kuis.show', $k) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'edit']) Kelola Soal</a>
+                                <a href="{{ route('guru.kuis.show', $k) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'list']) Soal</a>
+                                <a href="{{ route('guru.kuis.hasil', [$k] + array_filter(['kelas_id' => $kelas?->id])) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'layers']) Hasil</a>
+                                <a href="{{ route('guru.kuis.edit', $k) }}" class="btn btn-sm" title="Edit kuis" aria-label="Edit kuis {{ $k->title }}">@include('admin.partials.icon', ['name' => 'edit'])</a>
+                                <form method="POST" action="{{ route('guru.kuis.destroy', $k) }}" class="inline"
+                                      onsubmit="return confirm('Hapus kuis &quot;{{ addslashes($k->title) }}&quot; beserta semua soalnya?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-danger" title="Hapus kuis" aria-label="Hapus kuis {{ $k->title }}">@include('admin.partials.icon', ['name' => 'trash'])</button>
+                                </form>
                             </div>
                         </td>
                     </tr>

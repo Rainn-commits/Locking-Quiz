@@ -54,6 +54,29 @@ Route::prefix('guru')->name('guru.')->group(function () {
         Route::get('kuis', [Guru\QuizController::class, 'index'])->name('kuis.index');
         Route::get('kuis/{quiz}', [Guru\QuizController::class, 'show'])->whereNumber('quiz')->name('kuis.show');
 
+        Route::get('kuis/buat', [Guru\KuisController::class, 'create'])->name('kuis.create');
+        Route::post('kuis', [Guru\KuisController::class, 'store'])->name('kuis.store');
+        Route::get('kuis/template-csv', [Guru\KuisController::class, 'template'])->name('kuis.template');
+
+        Route::prefix('kuis/{quiz}')->whereNumber('quiz')->name('kuis.')->group(function () {
+            Route::get('edit', [Guru\KuisController::class, 'edit'])->name('edit');
+            Route::put('/', [Guru\KuisController::class, 'update'])->name('update');
+            Route::delete('/', [Guru\KuisController::class, 'destroy'])->name('destroy');
+
+            Route::get('impor', [Guru\KuisController::class, 'import'])->name('import');
+            Route::post('impor', [Guru\KuisController::class, 'importStore'])->name('import.store');
+
+            Route::get('pengaturan', [Guru\PengaturanKuisController::class, 'edit'])->name('pengaturan');
+            Route::put('pengaturan', [Guru\PengaturanKuisController::class, 'update'])->name('pengaturan.update');
+            Route::post('publikasi', [Guru\PengaturanKuisController::class, 'publish'])->name('publish');
+            Route::post('tutup', [Guru\PengaturanKuisController::class, 'tutup'])->name('tutup');
+
+            Route::get('hasil', [Guru\HasilKuisController::class, 'index'])->name('hasil');
+            Route::get('hasil/pantau', [Guru\HasilKuisController::class, 'pantau'])->name('hasil.pantau');
+            Route::get('hasil/ekspor/{format}', [Guru\HasilKuisController::class, 'ekspor'])
+                ->whereIn('format', ['csv', 'xlsx', 'pdf'])->name('hasil.ekspor');
+        });
+
         Route::prefix('kuis/{quiz}/soal')->where(['quiz' => '[0-9]+', 'question' => '[0-9]+'])->scopeBindings()->group(function () {
             Route::get('create', [Guru\QuestionController::class, 'create'])->name('soal.create');
             Route::post('/', [Guru\QuestionController::class, 'store'])->name('soal.store');

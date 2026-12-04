@@ -5,10 +5,79 @@
 @section('subheading', $quiz->title . ' · ' . $quiz->subject)
 
 @section('actions')
-    <a href="{{ route('guru.kuis.index') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali</a>
+    <a href="{{ route('guru.kuis.show', $quiz) }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali ke Soal</a>
 @endsection
 
 @section('content')
+{{-- Gaya halaman impor (sebelumnya di public/css/guru.css, yang tidak lagi dimuat layout) --}}
+<style>
+[hidden] { display: none !important; }
+.import-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .import-grid { grid-template-columns: 1fr; } }
+
+.dropzone {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    padding: 36px 20px; text-align: center; cursor: pointer;
+    border: 2px dashed #c9ccef; border-radius: var(--radius); background: var(--ungu-muda);
+    transition: border-color .15s, background .15s;
+}
+.dropzone:hover, .dropzone.drag { border-color: var(--ungu); background: #e4e7ff; }
+.dropzone.has-file { border-style: solid; border-color: var(--ungu); background: #fff; }
+.dropzone.is-invalid { border-color: var(--merah); }
+.dropzone b { font-size: 15px; word-break: break-all; }
+.dropzone small { color: var(--abu); }
+.dz-icon {
+    width: 52px; height: 52px; border-radius: 14px; margin-bottom: 8px;
+    display: grid; place-items: center; background: var(--ungu); color: #fff;
+}
+.dz-icon svg { width: 26px; height: 26px; }
+
+.preview { margin-top: 18px; border: 1px solid var(--garis); border-radius: 12px; overflow: hidden; }
+.preview-head { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; background: #fafbff; border-bottom: 1px solid var(--garis); }
+.preview table th, .preview table td { padding: 10px 14px; }
+.preview tbody { display: block; max-height: 340px; overflow-y: auto; }
+.preview thead, .preview tbody tr { display: table; width: 100%; table-layout: fixed; }
+.preview th:first-child, .preview td:first-child { width: 48px; }
+.preview th:last-child, .preview td:last-child { width: 96px; }
+.row-salah { background: #fff7f6; }
+.form-actions { margin-top: 16px; }
+
+.opsi-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.opsi {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 12.5px;
+    background: var(--latar); border: 1px solid var(--garis);
+}
+.opsi b { color: var(--abu); }
+.opsi.benar { background: var(--hijau-muda); border-color: #b5e5cd; color: #17734d; font-weight: 600; }
+.opsi.benar b { color: #17734d; }
+.opsi svg { width: 14px; height: 14px; }
+
+.format-help p { margin: 0 0 10px; }
+.format-help ul { margin: 12px 0; padding-left: 18px; line-height: 1.8; }
+.code {
+    display: block; padding: 10px 12px; border-radius: 10px;
+    background: var(--navy); color: #e4e7ff; font-size: 13px; overflow-x: auto;
+}
+
+.csv-errors {
+    margin-bottom: 18px; padding: 14px 18px; border-radius: 12px;
+    background: var(--merah-muda); color: #b3332b; border: 1px solid #f6c9c5;
+}
+.csv-errors ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.7; }
+
+.soal-list { margin: 0; padding: 0; list-style: none; counter-reset: soal; }
+.soal { padding: 16px 20px; border-bottom: 1px solid var(--garis); counter-increment: soal; }
+.soal:last-child { border-bottom: 0; }
+.soal-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+.soal-teks { margin: 0; font-weight: 500; }
+.soal-teks::before { content: counter(soal) ". "; color: var(--ungu-tua); font-weight: 700; }
+.soal-top form { margin: 0; }
+
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.preview th:nth-child(2), .preview td:nth-child(2) { width: 38%; }
+</style>
+
 @if (session('csv_errors'))
     <div class="csv-errors">
         <b>Perbaiki baris berikut di file CSV, lalu unggah ulang:</b>
@@ -21,7 +90,6 @@
 @endif
 
 <div class="import-grid">
-    {{-- Unggah --}}
     <div class="card">
         <div class="card-head"><h2>Unggah File CSV</h2></div>
         <div class="card-body">
@@ -58,7 +126,6 @@
         </div>
     </div>
 
-    {{-- Panduan format --}}
     <div class="card">
         <div class="card-head"><h2>Format CSV</h2></div>
         <div class="card-body format-help">
@@ -77,7 +144,6 @@
     </div>
 </div>
 
-{{-- Daftar soal --}}
 <div class="card" style="margin-top:20px">
     <div class="card-head">
         <h2>Soal di Kuis Ini</h2>
@@ -96,10 +162,10 @@
                     <div class="soal-top">
                         <p class="soal-teks">{{ $soal->prompt }}</p>
                         <div class="actions">
-                            <a href="{{ route('guru.kuis.soal.edit', [$quiz, $soal->id]) }}" class="btn btn-sm" title="Edit soal">
+                            <a href="{{ route('guru.soal.edit', [$quiz, $soal]) }}" class="btn btn-sm" title="Edit soal">
                                 @include('admin.partials.icon', ['name' => 'edit']) Edit
                             </a>
-                            <form method="POST" action="{{ route('guru.kuis.soal.destroy', [$quiz, $soal->id]) }}"
+                            <form method="POST" action="{{ route('guru.soal.destroy', [$quiz, $soal]) }}"
                                   onsubmit="return confirm('Hapus soal ini?')">
                                 @csrf @method('DELETE')
                                 <button class="btn btn-danger btn-sm" title="Hapus soal">@include('admin.partials.icon', ['name' => 'trash'])</button>
@@ -134,8 +200,6 @@
     const btnImpor = document.getElementById('btn-impor');
     const btnBatal = document.getElementById('btn-batal');
 
-    // Parser CSV sederhana (mendukung tanda kutip) hanya untuk pratinjau.
-    // Validasi sebenarnya tetap dilakukan di server.
     function parseCsv(text) {
         text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
         const first = text.split('\n')[0] || '';

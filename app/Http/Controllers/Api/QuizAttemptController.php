@@ -69,11 +69,24 @@ class QuizAttemptController extends Controller
             ], 422);
         }
 
-        $questions = $attempt->quiz->questions()
-            ->with(['options' => fn ($query) => $query->select('id', 'question_id', 'option_text', 'sort_order')])
+        $quiz = $attempt->quiz;
+
+        $questions = $quiz->questions()
+            ->with(['options' => fn ($query) => $query->select('id', 'question_id', 'option_text', 'image_path', 'sort_order')
+                ->orderBy('sort_order')->orderBy('id')])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
+
+        $acak = fn (int $id): int => crc32($attempt->id . ':' . $id);
+
+        if ($quiz->shuffle_questions) {
+            $questions = $questions->sortBy(fn (Question $q) => $acak($q->id))->values();
+        }
+
+        if ($quiz->shuffle_options) {
+            $questions->each(fn (Question $q) => $q->setRelation('options', $q->options->sortBy(fn ($o) => $acak($o->id))->values()));
+        }
 
         $selected = $attempt->answers()->pluck('question_option_id', 'question_id');
 
@@ -88,6 +101,7 @@ class QuizAttemptController extends Controller
                 'options' => $question->options->map(fn ($option): array => [
                     'id' => $option->id,
                     'text' => $option->option_text,
+                    'image_url' => $option->image_url,
                 ])->values(),
             ])->values(),
         ]);

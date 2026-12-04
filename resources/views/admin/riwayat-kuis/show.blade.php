@@ -35,8 +35,54 @@
     </div>
 </div>
 
-<div class="alert alert-info">
-    Data peserta, nilai, dan pelanggaran akan tampil di sini setelah fitur pengerjaan kuis oleh siswa tersedia.
+<div class="grid grid-4" style="margin-bottom:18px">
+    <div class="card stat"><div class="stat-icon ungu">@include('admin.partials.icon', ['name' => 'users'])</div>
+        <div><small>Peserta</small><b>{{ $ringkasan['peserta'] }}</b></div></div>
+    <div class="card stat"><div class="stat-icon hijau">@include('admin.partials.icon', ['name' => 'check'])</div>
+        <div><small>Lulus / selesai</small><b>{{ $ringkasan['lulus'] }} / {{ $ringkasan['selesai'] }}</b></div></div>
+    <div class="card stat"><div class="stat-icon koral">@include('admin.partials.icon', ['name' => 'book'])</div>
+        <div><small>Rata-rata nilai</small><b>{{ $ringkasan['rata_rata'] ?? '—' }}</b></div></div>
+    <div class="card stat"><div class="stat-icon merah">@include('admin.partials.icon', ['name' => 'shield'])</div>
+        <div><small>Pelanggaran</small><b>{{ $ringkasan['pelanggaran'] }}</b></div></div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+    <div class="card-head"><h2>Peserta & Nilai</h2></div>
+    @if ($peserta->isEmpty())
+        <div class="empty">
+            @include('admin.partials.icon', ['name' => 'inbox'])
+            Belum ada siswa yang mengerjakan kuis ini.
+        </div>
+    @else
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Siswa</th><th>Kelas</th><th>Status</th><th>Selesai</th><th>Nilai</th><th>Pelanggaran</th></tr></thead>
+                <tbody>
+                @foreach ($peserta as $i => $p)
+                    <tr>
+                        <td class="muted">{{ $i + 1 }}</td>
+                        <td><b>{{ $p->nama }}</b><span class="sub">{{ $p->nis ? 'NIS ' . $p->nis : $p->email }}</span></td>
+                        <td>{{ $p->kelas ?? '—' }}</td>
+                        <td>
+                            <span class="badge {{ $p->status === 'selesai' ? 'badge-hijau' : ($p->status === 'mengerjakan' ? 'badge-ungu' : 'badge-kuning') }}">{{ $statusPeserta[$p->status] }}</span>
+                            @if ($p->terkunci) <span class="badge badge-merah">Terkunci</span> @endif
+                        </td>
+                        <td>{{ $tgl($p->selesai) }}</td>
+                        <td>
+                            @if ($p->status === 'selesai')
+                                <b style="color:{{ $p->lulus ? '#17734d' : 'var(--merah)' }}">{{ $p->nilai }}</b>
+                                <span class="sub">{{ $p->lulus ? 'Lulus' : 'Belum lulus' }} · {{ $p->benar }}/{{ $p->total_soal }} benar</span>
+                            @else
+                                <span class="muted">—</span>
+                            @endif
+                        </td>
+                        <td>{!! $p->pelanggaran ? '<span class="badge badge-merah">' . $p->pelanggaran . '×</span>' : '<span class="muted">0</span>' !!}</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
 </div>
 
 <div class="card">

@@ -25,6 +25,8 @@ class Quiz extends Model
         'end_at',
         'duration_minutes',
         'passing_score',
+        'shuffle_questions',
+        'shuffle_options',
     ];
 
     protected $appends = ['subject_image_url', 'requires_access_code'];
@@ -40,6 +42,8 @@ class Quiz extends Model
         return [
             'passing_score' => 'integer',
             'max_violations' => 'integer',
+            'shuffle_questions' => 'boolean',
+            'shuffle_options' => 'boolean',
         ];
     }
 

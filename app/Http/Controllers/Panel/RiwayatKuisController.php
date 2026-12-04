@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Models\Quiz;
 use App\Models\User;
+use App\Services\RekapKuis;
 use Illuminate\Http\Request;
 
 class RiwayatKuisController extends Controller
@@ -48,9 +49,15 @@ class RiwayatKuisController extends Controller
             'questions.options' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
         ]);
 
+        $rekap = new RekapKuis($quiz);
+        $peserta = $rekap->peserta();
+
         return view('admin.riwayat-kuis.show', [
-            'kuis'         => $quiz,
-            'daftarStatus' => self::STATUS,
+            'kuis'          => $quiz,
+            'daftarStatus'  => self::STATUS,
+            'peserta'       => $peserta,
+            'ringkasan'     => $rekap->ringkasan($peserta),
+            'statusPeserta' => RekapKuis::STATUS,
         ]);
     }
 }

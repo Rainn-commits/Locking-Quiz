@@ -9,21 +9,27 @@
 @section('subheading', $kuis->subject . ' · ' . $kuis->questions->count() . ' soal')
 
 @section('actions')
-    <a href="{{ route('guru.kuis.index') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali</a>
+    <a href="{{ route('guru.kuis.index') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kuis Saya</a>
+    <a href="{{ route('guru.kuis.edit', $kuis) }}" class="btn">@include('admin.partials.icon', ['name' => 'edit']) Edit Info</a>
+    <a href="{{ route('guru.kuis.import', $kuis) }}" class="btn">@include('admin.partials.icon', ['name' => 'upload']) Impor CSV</a>
     <a href="{{ route('guru.soal.create', $kuis) }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Tambah Soal</a>
 @endsection
 
 @section('content')
+@include('guru.kuis.partials.tab', ['aktif' => 'soal'])
+
 <div class="card" style="margin-bottom:18px">
     <div class="card-body">
         <div class="table-wrap">
             <table>
                 <tbody>
-                <tr><td style="width:200px" class="muted">Status</td>
-                    <td><span class="badge {{ $kuis->status === 'published' ? 'badge-hijau' : 'badge-kuning' }}">{{ $daftarStatus[$kuis->status] ?? $kuis->status }}</span></td></tr>
-                <tr><td class="muted">Mulai</td><td>{{ $tgl($kuis->start_at) }}</td></tr>
+                <tr><td style="width:200px" class="muted">Mulai</td><td>{{ $tgl($kuis->start_at) }}</td></tr>
                 <tr><td class="muted">Selesai</td><td>{{ $tgl($kuis->end_at) }}</td></tr>
-                <tr><td class="muted">Durasi</td><td>{{ $kuis->duration_minutes ? $kuis->duration_minutes . ' menit' : '—' }}</td></tr>
+                <tr><td class="muted">Durasi</td><td>{{ $kuis->duration_minutes ? $kuis->duration_minutes . ' menit' : 'Tanpa batas' }}</td></tr>
+                <tr><td class="muted">KKM</td><td>{{ $kuis->passing_score }}</td></tr>
+                <tr><td class="muted">Kode akses</td><td>{!! $kuis->access_code ? '<b style="letter-spacing:2px">' . e($kuis->access_code) . '</b>' : 'Tanpa kode' !!}</td></tr>
+                <tr><td class="muted">Acak</td><td>{{ collect([$kuis->shuffle_questions ? 'Soal' : null, $kuis->shuffle_options ? 'Pilihan jawaban' : null])->filter()->implode(' & ') ?: 'Tidak diacak' }}
+                    · <a href="{{ route('guru.kuis.pengaturan', $kuis) }}">Ubah pengaturan</a></td></tr>
                 @if ($kuis->description)
                     <tr><td class="muted">Deskripsi</td><td>{{ $kuis->description }}</td></tr>
                 @endif
