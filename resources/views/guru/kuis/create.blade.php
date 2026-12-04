@@ -95,7 +95,6 @@
                     <li><b>Pilihan ganda saja</b>, tidak ada soal esai atau isian.</li>
                     <li>Setiap soal punya <b>4 pilihan (A–D)</b> dengan <b>tepat 1 jawaban benar</b>.</li>
                     <li>Soal dan pilihan jawaban boleh berupa teks atau gambar.</li>
-                    <li>Nilai dihitung otomatis: jumlah benar ÷ jumlah soal × 100.</li>
                 </ul>
             </div>
 

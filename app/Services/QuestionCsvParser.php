@@ -4,17 +4,6 @@ namespace App\Services;
 
 use InvalidArgumentException;
 
-/**
- * Mengubah isi file CSV soal guru menjadi array soal berisi string.
- *
- * Format CSV (baris pertama = header, urutan kolom bebas, huruf besar/kecil bebas):
- *   soal,a,b,c,d,e,jawaban
- *   "Berapa 2 + 2?",3,4,5,6,,B
- *
- * - Pemisah boleh koma (,) atau titik koma (;) — Excel Indonesia memakai titik koma.
- * - Kolom a..e = pilihan jawaban, minimal 2 yang terisi. Kolom kosong dilewati.
- * - jawaban = huruf pilihan yang benar (A–E).
- */
 class QuestionCsvParser
 {
     private const OPTION_KEYS = ['a', 'b', 'c', 'd', 'e'];
@@ -57,14 +46,16 @@ class QuestionCsvParser
         $questions = [];
         $errors = [];
 
-        foreach ($lines as $i => $row) {
-            $lineNumber = $i + 2; // +1 header, +1 karena mulai dari 1
+        $nomor = 0;
 
+        foreach ($lines as $row) {
             $row = array_map(fn ($cell) => $this->toText($cell), $row);
 
             if (implode('', $row) === '') {
-                continue; // baris kosong
+                continue; 
             }
+
+            $nomor++;
 
             $data = [];
             foreach ($header as $col => $name) {
@@ -75,7 +66,7 @@ class QuestionCsvParser
             $answer = strtolower($data['jawaban']);
 
             if ($prompt === '') {
-                $errors[] = "Baris {$lineNumber}: kolom soal kosong.";
+                $errors[] = "Soal no. {$nomor}: kolom soal kosong.";
                 continue;
             }
 
@@ -95,12 +86,12 @@ class QuestionCsvParser
             }
 
             if (count($options) < 2) {
-                $errors[] = "Baris {$lineNumber}: minimal dua pilihan jawaban.";
+                $errors[] = "Soal no. {$nomor}: minimal dua pilihan jawaban.";
                 continue;
             }
 
             if (! $answerFound) {
-                $errors[] = "Baris {$lineNumber}: jawaban \"{$data['jawaban']}\" tidak cocok dengan pilihan yang terisi.";
+                $errors[] = "Soal no. {$nomor}: jawaban \"{$data['jawaban']}\" tidak cocok dengan pilihan yang terisi.";
                 continue;
             }
 
@@ -110,9 +101,6 @@ class QuestionCsvParser
         return ['questions' => $questions, 'errors' => $errors];
     }
 
-    /**
-     * Mengubah nilai sel apa pun menjadi string yang rapi.
-     */
     public function toText(mixed $value): string
     {
         if ($value === null) {
@@ -124,13 +112,12 @@ class QuestionCsvParser
         }
 
         if (is_float($value)) {
-            // 0.1 + 0.2 => "0.3", 5.0 => "5"
             return rtrim(rtrim(number_format($value, 10, '.', ''), '0'), '.');
         }
 
         $text = (string) $value;
-        $text = str_replace("\u{00A0}", ' ', $text);   // non-breaking space dari Excel
-        $text = preg_replace('/[ \t]+/u', ' ', $text);  // spasi ganda jadi satu
+        $text = str_replace("\u{00A0}", ' ', $text);  
+        $text = preg_replace('/[ \t]+/u', ' ', $text);  
 
         return trim($text);
     }
@@ -169,7 +156,6 @@ class QuestionCsvParser
             return $content;
         }
 
-        // CSV dari Excel Windows sering berformat Windows-1252
         return mb_convert_encoding($content, 'UTF-8', 'Windows-1252');
     }
 }

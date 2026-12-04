@@ -9,7 +9,6 @@
 @endsection
 
 @section('content')
-{{-- Gaya halaman impor (sebelumnya di public/css/guru.css, yang tidak lagi dimuat layout) --}}
 <style>
 [hidden] { display: none !important; }
 .import-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
@@ -263,7 +262,7 @@
                     `<span class="opsi ${h === jawab ? 'benar' : ''}"><b>${h.toUpperCase()}</b> ${esc(r[col(h)].trim())}</span>`
                 ).join(' ');
                 return `<tr class="${ok ? '' : 'row-salah'}">
-                    <td class="muted">${i + 2}</td>
+                    <td class="muted">${i + 1}</td>
                     <td>${esc((r[col('soal')] || '').trim()) || '<i class="error">kosong</i>'}</td>
                     <td><div class="opsi-list">${chips}</div></td>
                     <td>${ok ? '<span class="badge badge-hijau">' + jawab.toUpperCase() + '</span>'
@@ -271,7 +270,7 @@
                 </tr>`;
             }).join('');
 
-            info.textContent = rows.length + ' soal' + (salah ? ' · ' + salah + ' baris perlu diperbaiki' : ' · siap diimpor');
+            info.textContent = rows.length + ' soal' + (salah ? ' · ' + salah + ' soal perlu diperbaiki' : ' · siap diimpor');
             preview.hidden = false;
             btnImpor.disabled = rows.length === 0 || salah > 0;
         };
