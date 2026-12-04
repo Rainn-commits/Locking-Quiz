@@ -23,12 +23,13 @@
 
             <div class="field">
                 <label for="subject">Mata Pelajaran</label>
-                <input id="subject" name="subject" list="daftar-mapel" class="input @error('subject') is-invalid @enderror"
-                       value="{{ old('subject', $quiz->subject) }}" required>
-                <datalist id="daftar-mapel">
-                    @foreach ($mapel as $m) <option value="{{ $m }}"> @endforeach
-                </datalist>
-                <span class="hint">Pilih dari daftar supaya gambar banner mapel muncul di aplikasi siswa.</span>
+                <select id="subject" name="subject" class="input @error('subject') is-invalid @enderror" required>
+                    <option value="" disabled @selected(! old('subject', $quiz->subject))>Pilih mata pelajaran</option>
+                    @foreach ($mapel as $m)
+                        <option value="{{ $m }}" @selected(old('subject', $quiz->subject) === $m)>{{ $m }}</option>
+                    @endforeach
+                </select>
+                <span class="hint">Gambar banner mapel di aplikasi siswa mengikuti pilihan ini.</span>
                 @error('subject') <span class="error">{{ $message }}</span> @enderror
             </div>
 

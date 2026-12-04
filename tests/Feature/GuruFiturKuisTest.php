@@ -54,9 +54,13 @@ class GuruFiturKuisTest extends TestCase
         $this->get(route('guru.kuis.import', $quiz))->assertOk()->assertSee(route('guru.soal.edit', [$quiz, $quiz->questions()->first()]));
 
         $this->get(route('guru.kuis.edit', $quiz))->assertOk();
-        $this->put(route('guru.kuis.update', $quiz), ['title' => 'UH Bab 1 (revisi)', 'subject' => 'matematika'])
+        $this->put(route('guru.kuis.update', $quiz), ['title' => 'UH Bab 1 (revisi)', 'subject' => 'Bahasa Inggris'])
             ->assertRedirect(route('guru.kuis.show', $quiz));
         $this->assertSame('UH Bab 1 (revisi)', $quiz->fresh()->title);
+        $this->assertSame('Bahasa Inggris', $quiz->fresh()->subject);
+        $this->put(route('guru.kuis.update', $quiz), ['title' => 'X', 'subject' => 'Fisika'])->assertSessionHasErrors('subject');
+        $this->post('/guru/kuis', ['title' => 'Y', 'subject' => 'Fisika'])->assertSessionHasErrors('subject');
+        $this->get('/guru/kuis/buat')->assertSee('<option value="Bahasa Indonesia"', false);
 
         $this->get(route('guru.kuis.show', $quiz))->assertOk()->assertSee('Pengaturan Ujian')->assertSee('Hasil &amp; Pantau', false);
 
@@ -235,6 +239,7 @@ class GuruFiturKuisTest extends TestCase
         $this->get('/guru/kuis/' . $quiz->id . '/hasil/ekspor/doc')->assertNotFound();
 
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        /** @var User $admin */
         $this->actingAs($admin, 'web')->get(route('admin.riwayat-kuis.show', $quiz))->assertOk()
             ->assertSee('Peserta & Nilai', false)->assertSee('Ani')->assertSee('100');
     }

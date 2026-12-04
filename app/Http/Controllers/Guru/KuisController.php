@@ -4,15 +4,16 @@ namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
 use App\Models\Quiz;
-use App\Models\Subject;
 use App\Services\QuestionCsvParser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 class KuisController extends Controller
 {
+    public const MAPEL = ['Bahasa Indonesia', 'Matematika', 'Bahasa Inggris'];
+
     public function index(Request $request)
     {
         $kuis = Quiz::where('creator_id', $request->user()->id)
@@ -25,25 +26,20 @@ class KuisController extends Controller
 
     public function create()
     {
-        $mapel = Schema::hasTable('subjects')
-            ? Subject::orderBy('name')->pluck('name')
-            : collect();
-
-        return view('guru.kuis.create', compact('mapel'));
+        return view('guru.kuis.create', ['mapel' => self::MAPEL]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
             'title'       => ['required', 'string', 'max:255'],
-            'subject'     => ['required', 'string', 'max:100'],
+            'subject'     => ['required', Rule::in(self::MAPEL)],
             'description' => ['nullable', 'string'],
         ], [
             'title.required'   => 'Judul kuis wajib diisi.',
-            'subject.required' => 'Mata pelajaran wajib diisi.',
+            'subject.required' => 'Pilih mata pelajaran.',
+            'subject.in'       => 'Mata pelajaran tidak tersedia.',
         ]);
-
-        $data['subject'] = Subject::canonicalName($data['subject']);
 
         $quiz = new Quiz($data);
         $quiz->creator_id = $request->user()->id;
@@ -57,9 +53,7 @@ class KuisController extends Controller
     {
         $this->pastikanMilikGuru($request, $quiz);
 
-        $mapel = Schema::hasTable('subjects')
-            ? Subject::orderBy('name')->pluck('name')
-            : collect();
+        $mapel = collect(self::MAPEL)->push($quiz->subject)->filter()->unique()->values()->all();
 
         return view('guru.kuis.edit', compact('quiz', 'mapel'));
     }
@@ -70,14 +64,14 @@ class KuisController extends Controller
 
         $data = $request->validate([
             'title'       => ['required', 'string', 'max:255'],
-            'subject'     => ['required', 'string', 'max:100'],
+            'subject'     => ['required', Rule::in([...self::MAPEL, $quiz->subject])],
             'description' => ['nullable', 'string'],
         ], [
             'title.required'   => 'Judul kuis wajib diisi.',
-            'subject.required' => 'Mata pelajaran wajib diisi.',
+            'subject.required' => 'Pilih mata pelajaran.',
+            'subject.in'       => 'Mata pelajaran tidak tersedia.',
         ]);
 
-        $data['subject'] = Subject::canonicalName($data['subject']);
         $quiz->update($data);
 
         return redirect()->route('guru.kuis.show', $quiz)->with('success', 'Data kuis diperbarui.');
