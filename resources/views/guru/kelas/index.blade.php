@@ -8,57 +8,126 @@
 @section('content')
 @php
     $adaFilter = $filter['q'] !== '' || $filter['jurusan_id'] || $filter['tingkat_id'];
-    $warna = ['ungu', 'koral', 'hijau', 'navy'];
+    $warna = ['ungu', 'koral', 'navy'];
 @endphp
 
 <style>
     .kelas-hero {
-        text-align: center; color: #fff; border-radius: var(--radius);
-        padding: 30px 20px; margin-bottom: 18px;
-        background: linear-gradient(135deg, var(--navy) 0%, var(--ungu-tua) 100%);
-        box-shadow: var(--bayang);
+        position: relative; overflow: hidden; isolation: isolate;
+        text-align: center; color: #fff; border-radius: 20px;
+        padding: 34px 24px 30px; margin-bottom: 20px;
+        background: linear-gradient(120deg, var(--navy) 0%, var(--ungu) 55%, var(--koral) 100%);
+        box-shadow: 0 12px 30px rgba(31,37,71,.22);
     }
-    .kelas-hero h2 { font-size: 22px; font-weight: 700; }
-    .kelas-hero p { margin: 6px 0 0; opacity: .85; }
+    .kelas-hero::before, .kelas-hero::after {
+        content: ""; position: absolute; z-index: -1; border-radius: 50%;
+        background: rgba(255,255,255,.14);
+    }
+    .kelas-hero::before { width: 220px; height: 220px; left: -60px; top: -110px; }
+    .kelas-hero::after  { width: 260px; height: 260px; right: -70px; bottom: -150px; }
+    .kelas-hero .titik {
+        position: absolute; z-index: -1; right: 9%; top: 22px; width: 90px; height: 60px; opacity: .35;
+        background-image: radial-gradient(#fff 1.5px, transparent 1.5px); background-size: 12px 12px;
+    }
+    .kelas-hero .titik.kiri { right: auto; left: 8%; top: auto; bottom: 18px; }
+    .kelas-hero .hero-ikon {
+        width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 16px;
+        display: grid; place-items: center;
+        background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35);
+        box-shadow: 0 6px 18px rgba(31,37,71,.15);
+    }
+    .kelas-hero .hero-ikon svg { width: 26px; height: 26px; }
+    .kelas-hero .tanggal {
+        display: inline-block; margin-bottom: 6px; font-size: 12px; font-weight: 500;
+        letter-spacing: .4px; opacity: .9;
+    }
+    .kelas-hero h2 { font-size: 24px; font-weight: 700; text-shadow: 0 2px 10px rgba(31,37,71,.18); }
+    .kelas-hero p { margin: 6px 0 0; opacity: .92; }
     .kelas-hero .total {
-        display: inline-block; margin-top: 14px; padding: 5px 16px; border-radius: 999px;
-        background: rgba(255,255,255,.16); font-weight: 600; font-size: 13px;
+        display: inline-flex; align-items: center; gap: 8px; margin-top: 16px;
+        padding: 7px 18px; border-radius: 999px; font-weight: 600; font-size: 13px;
+        background: #fff; color: var(--navy);
+        box-shadow: 0 6px 16px rgba(31,37,71,.15);
+    }
+    .kelas-hero .total svg { width: 16px; height: 16px; color: var(--koral-tua); }
+    @media (max-width: 640px) {
+        .kelas-hero { padding: 26px 16px 24px; }
+        .kelas-hero h2 { font-size: 20px; }
+        .kelas-hero .titik { display: none; }
     }
     .kelas-toolbar { justify-content: center; }
     .topbar { text-align: center; justify-content: center; }
     .topbar > div:first-child { flex: 1; }
-    .kelas-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    .kelas-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
     .kelas-card {
-        position: relative; overflow: hidden; text-align: center; text-decoration: none !important;
-        color: var(--teks); background: #eceef2; border: 1px solid #d5d8e0;
-        border-radius: var(--radius); box-shadow: var(--bayang);
-        padding: 28px 18px 22px; display: flex; flex-direction: column; align-items: center; gap: 6px;
-        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+        position: relative; overflow: hidden; text-decoration: none !important; color: var(--teks);
+        background: #fff; border: 1px solid var(--garis); border-radius: 18px;
+        box-shadow: 0 2px 6px rgba(31,37,71,.05), 0 8px 24px rgba(31,37,71,.06);
+        display: flex; flex-direction: column;
+        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
     }
-    .kelas-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--aksen); }
-    .kelas-card:hover { transform: translateY(-4px); border-color: #b9bdca; background: #e4e7ed; box-shadow: 0 10px 28px rgba(31,37,71,.14); }
+    .kelas-card:hover {
+        transform: translateY(-5px); border-color: var(--aksen);
+        box-shadow: 0 14px 32px rgba(31,37,71,.14);
+    }
+    .kelas-card .kepala {
+        position: relative; height: 92px; overflow: hidden;
+        background: linear-gradient(135deg, var(--aksen) 0%, var(--aksen-2) 100%);
+    }
+    .kelas-card .kepala::before, .kelas-card .kepala::after {
+        content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.16);
+    }
+    .kelas-card .kepala::before { width: 120px; height: 120px; right: -30px; top: -50px; }
+    .kelas-card .kepala::after  { width: 70px;  height: 70px;  left: 18px;  bottom: -40px; }
+    .kelas-card .tingkat {
+        position: absolute; top: 12px; left: 14px; z-index: 1;
+        padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+        background: rgba(255,255,255,.22); color: #fff; letter-spacing: .3px;
+    }
     .kelas-card .ikon {
-        width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center;
-        background: #d9dce4; color: #4a5068; margin-bottom: 6px;
+        position: relative; z-index: 1; width: 62px; height: 62px; margin: -31px auto 0;
+        border-radius: 18px; display: grid; place-items: center;
+        background: #fff; color: var(--aksen); border: 4px solid #fff;
+        box-shadow: 0 6px 16px rgba(31,37,71,.14);
+        transition: transform .2s ease;
     }
+    .kelas-card:hover .ikon { transform: scale(1.06) rotate(-4deg); }
     .kelas-card .ikon svg { width: 28px; height: 28px; }
-    .kelas-card h3 { font-size: 18px; font-weight: 700; }
-    .kelas-card .jurusan { color: #5f657d; font-size: 13px; }
-    .kelas-card .siswa {
-        margin-top: 8px; padding: 4px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
-        background: #d9dce4; color: #4a5068;
+    .kelas-card .isi { padding: 12px 18px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; }
+    .kelas-card h3 { font-size: 17px; font-weight: 700; line-height: 1.3; }
+    .kelas-card .jurusan {
+        padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+        background: var(--aksen-muda); color: var(--aksen);
     }
-    .kelas-card .buka { margin-top: 12px; font-size: 13px; font-weight: 600; color: #4a5068; }
-    .kelas-card.ungu  { --aksen: var(--ungu-tua);  --aksen-muda: var(--ungu-muda); }
-    .kelas-card.koral { --aksen: var(--koral-tua); --aksen-muda: #ffece8; }
-    .kelas-card.hijau { --aksen: var(--hijau);     --aksen-muda: var(--hijau-muda); }
-    .kelas-card.navy  { --aksen: var(--navy-2);    --aksen-muda: #e8eaf5; }
+    .kelas-card .kaki {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 12px 18px; border-top: 1px dashed var(--garis); margin-top: auto;
+    }
+    .kelas-card .siswa { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--abu); }
+    .kelas-card .siswa b { color: var(--teks); }
+    .kelas-card .siswa svg { width: 16px; height: 16px; }
+    .kelas-card .buka {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+        background: var(--aksen-muda); color: var(--aksen);
+        transition: background .2s ease, color .2s ease;
+    }
+    .kelas-card .buka span { transition: transform .2s ease; }
+    .kelas-card:hover .buka { background: var(--aksen); color: #fff; }
+    .kelas-card:hover .buka span { transform: translateX(3px); }
+    .kelas-card.ungu  { --aksen: var(--ungu-tua);  --aksen-2: var(--ungu);  --aksen-muda: var(--ungu-muda); }
+    .kelas-card.koral { --aksen: var(--koral-tua); --aksen-2: var(--koral); --aksen-muda: #ffece8; }
+    .kelas-card.navy  { --aksen: var(--navy);      --aksen-2: var(--navy-2); --aksen-muda: #e8eaf5; }
 </style>
 
 <div class="kelas-hero">
+    <span class="titik"></span>
+    <span class="titik kiri"></span>
+    <div class="hero-ikon">@include('admin.partials.icon', ['name' => 'teacher'])</div>
+    <span class="tanggal">{{ now()->locale('id')->translatedFormat('l, j F Y') }}</span>
     <h2>Selamat datang, {{ auth()->user()->name }}</h2>
     <p>Kelas mana yang ingin Anda kelola hari ini?</p>
-    <span class="total">{{ $kelas->total() }} kelas tersedia</span>
+    <span class="total">@include('admin.partials.icon', ['name' => 'layers']) {{ $kelas->total() }} kelas tersedia</span>
 </div>
 
 <div class="card">
@@ -93,11 +162,20 @@
                 @foreach ($kelas as $k)
                     <a href="{{ route('guru.kuis.index', ['kelas_id' => $k->id]) }}"
                        class="kelas-card {{ $warna[($k->jurusan_id ?? 0) % count($warna)] }}">
+                        <div class="kepala">
+                            @if ($k->tingkat)
+                                <span class="tingkat">Kelas {{ $k->tingkat->romawi }}</span>
+                            @endif
+                        </div>
                         <div class="ikon">@include('admin.partials.icon', ['name' => 'users'])</div>
-                        <h3>{{ $k->nama }}</h3>
-                        <span class="jurusan">{{ $k->jurusan?->nama ?? '—' }}</span>
-                        <span class="siswa">{{ $k->siswa_count }} siswa</span>
-                        <span class="buka">Lihat kuis →</span>
+                        <div class="isi">
+                            <h3>{{ $k->nama }}</h3>
+                            <span class="jurusan">{{ $k->jurusan?->nama ?? '—' }}</span>
+                        </div>
+                        <div class="kaki">
+                            <span class="siswa">@include('admin.partials.icon', ['name' => 'users']) <b>{{ $k->siswa_count }}</b> siswa</span>
+                            <span class="buka">Lihat kuis <span>→</span></span>
+                        </div>
                     </a>
                 @endforeach
             </div>

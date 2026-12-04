@@ -199,6 +199,22 @@ td .sub { display: block; color: var(--abu); font-size: 12px; }
 .auth-card .input::placeholder { color: #8f95c4; }
 .auth-card .input:focus { box-shadow: 0 0 0 3px rgba(244,132,111,.35); border-color: var(--koral); }
 .auth-card .btn-primary { padding: 12px; font-size: 15px; border-radius: 12px; }
+.auth-switch {
+    display: flex; align-items: center; gap: 12px;
+    margin: 20px 0 14px; color: var(--abu); font-size: 12px;
+}
+.auth-switch::before, .auth-switch::after { content: ""; flex: 1; height: 1px; background: var(--garis); }
+.btn-outline {
+    background: #fff; color: var(--ungu-tua); border: 1.5px solid var(--ungu);
+    transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.btn-outline:hover {
+    background: var(--ungu-muda); filter: none; text-decoration: none;
+    transform: translateY(-1px); box-shadow: 0 6px 16px rgba(123,127,224,.28);
+}
+.btn-outline:active { transform: translateY(0); box-shadow: none; }
+.btn-outline:focus-visible { outline: 3px solid rgba(123,127,224,.35); outline-offset: 2px; }
+.auth-card .btn-outline { padding: 11px; font-size: 14px; border-radius: 12px; }
 .input-password { position: relative; }
 .input-password .input { padding-right: 42px; }
 .toggle-password { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); border: 0; background: transparent; cursor: pointer; color: #8f95c4; padding: 4px; display: grid; place-items: center; }

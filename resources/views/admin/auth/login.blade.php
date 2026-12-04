@@ -47,9 +47,11 @@
             </div>
 
             <button type="submit" class="btn btn-primary btn-block">Login</button>
-                <p style="text-align: center; margin-top: 16px; font-size: 13px;">
-                    <a href="{{ route('guru.login') }}">Login Guru</a>
-                </p>
+
+            <div class="auth-switch">atau</div>
+            <a href="{{ route('guru.login') }}" class="btn btn-outline btn-block">
+                @include('admin.partials.icon', ['name' => 'teacher']) Login Guru
+            </a>
         </form>
     </div>
 </div>
