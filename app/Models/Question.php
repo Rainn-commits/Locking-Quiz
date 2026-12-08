@@ -15,14 +15,12 @@ class Question extends Model
     /** @use HasFactory<QuestionFactory> */
     use HasFactory;
 
-    protected $fillable = ['prompt', 'image_path', 'sort_order'];
+    protected $fillable = ['prompt', 'type', 'image_path', 'sort_order', 'points'];
 
     protected $appends = ['image_url'];
 
     protected static function booted(): void
     {
-        // Baris question_options terhapus lewat cascade database (tanpa event model),
-        // jadi file gambar pilihan dibersihkan di sini selagi barisnya masih ada.
         static::deleting(function (Question $question): void {
             $question->options()->get()->each->deleteImageFile();
         });
@@ -53,4 +51,9 @@ class Question extends Model
     {
         return $this->hasMany(QuizAttemptAnswer::class);
     }
+    public const TYPE_PILIHAN_GANDA = 'pilihan-ganda';
+    public const TYPE_ISIAN = 'isian';
+    protected $casts = [
+        'points' => 'integer',
+    ];
 }

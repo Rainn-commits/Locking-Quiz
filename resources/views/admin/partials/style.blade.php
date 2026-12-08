@@ -144,6 +144,10 @@ td .sub { display: block; color: var(--abu); font-size: 12px; }
 .badge-ungu { background: var(--ungu-muda); color: var(--ungu-tua); }
 .badge-kuning { background: var(--kuning-muda); color: #a46b00; }
 
+.label-benar span {color: var(--abu); font-weight: 600;}
+.label-benar input[type="radio"]:checked { accent-color: #08af4e; }
+.label-benar input:checked + span { color: #08af4e;}
+
 .progress { height: 8px; background: var(--ungu-muda); border-radius: 999px; overflow: hidden; min-width: 90px; }
 .progress span { display: block; height: 100%; background: var(--koral); border-radius: 999px; }
 .progress.full span { background: var(--hijau); }

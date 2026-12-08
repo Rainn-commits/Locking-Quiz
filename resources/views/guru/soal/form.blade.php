@@ -59,8 +59,9 @@
                             <input name="options[{{ $i }}][text]" value="{{ $o['text'] }}" maxlength="255"
                                    class="input @error('options.' . $i . '.text') is-invalid @enderror"
                                    placeholder="Teks pilihan {{ $huruf }}" aria-label="Teks pilihan {{ $huruf }}">
-                            <label class="checkbox" style="white-space:nowrap">
-                                <input type="radio" name="correct" value="{{ $i }}" @checked((string) $correct === (string) $i)> Benar
+                            <label class="checkbox label-benar" style="white-space:nowrap">
+                                <input type="radio" name="correct" value="{{ $i }}" @checked((string) $correct === (string) $i)> 
+                                <span>Benar</span>
                             </label>
                         </div>
 

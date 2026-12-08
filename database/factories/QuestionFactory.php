@@ -21,6 +21,8 @@ class QuestionFactory extends Factory
             'prompt' => fake()->sentence(),
             'image_path' => null,
             'sort_order' => 0,
+            'type' => Question::TYPE_PILIHAN_GANDA,
+            'points' => 1,
         ];
     }
 }
