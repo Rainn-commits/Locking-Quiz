@@ -79,6 +79,10 @@ class PengaturanKuisController extends Controller
     {
         Gate::authorize('update', $quiz);
 
+        if (! $quiz->kelas()->exists()) {
+            return back()->with('error', 'Pilih kelas yang akan mengerjakan kuis ini terlebih dahulu (menu Edit Info).');
+        }
+
         $soal = $quiz->questions()->with('options')->get();
 
         if ($soal->isEmpty()) {

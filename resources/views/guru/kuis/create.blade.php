@@ -69,6 +69,8 @@
                     @error('subject') <span class="error">{{ $message }}</span> @enderror
                 </div>
 
+                @include('guru.kuis.partials.pilih-kelas')
+
                 <div class="field">
                     <label for="description">Deskripsi <span class="muted">(opsional)</span></label>
                     <textarea id="description" name="description" rows="4" class="input"
@@ -101,7 +103,7 @@
             <div class="blok">
                 <h3>Langkah membuat kuis</h3>
                 <ol class="langkah">
-                    <li><b>Isi data kuis</b> Judul, mata pelajaran, dan deskripsi di form ini.</li>
+                    <li><b>Isi data kuis</b> Judul, mata pelajaran, kelas yang mengerjakan, dan deskripsi di form ini.</li>
                     <li><b>Tambahkan soal</b> Impor sekaligus dari file CSV, atau tambah satu per satu.</li>
                     <li><b>Atur ujian</b> Jadwal, durasi, KKM, kode akses, batas pelanggaran, dan acak soal di tab Pengaturan Ujian.</li>
                     <li><b>Publikasikan</b> Kuis baru terlihat oleh siswa setelah dipublikasikan.</li>

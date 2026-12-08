@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
+use App\Models\Kelas;
 use App\Models\Quiz;
 use App\Services\QuestionCsvParser;
 use Illuminate\Http\Request;
@@ -24,9 +25,16 @@ class KuisController extends Controller
         return view('guru.kuis.index', compact('kuis'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('guru.kuis.create', ['mapel' => self::MAPEL]);
+        // Datang dari halaman kelas tertentu: kelas itu langsung tercentang.
+        $terpilih = array_filter([$request->integer('kelas_id') ?: null]);
+
+        return view('guru.kuis.create', [
+            'mapel'        => self::MAPEL,
+            'daftarKelas'  => $this->daftarKelas(),
+            'kelasDipilih' => $terpilih,
+        ]);
     }
 
     public function store(Request $request)
@@ -35,15 +43,28 @@ class KuisController extends Controller
             'title'       => ['required', 'string', 'max:255'],
             'subject'     => ['required', Rule::in(self::MAPEL)],
             'description' => ['nullable', 'string'],
+            'kelas_ids'   => ['required', 'array', 'min:1'],
+            'kelas_ids.*' => ['integer', 'distinct', 'exists:kelas,id'],
         ], [
-            'title.required'   => 'Judul kuis wajib diisi.',
-            'subject.required' => 'Pilih mata pelajaran.',
-            'subject.in'       => 'Mata pelajaran tidak tersedia.',
+            'title.required'     => 'Judul kuis wajib diisi.',
+            'subject.required'   => 'Pilih mata pelajaran.',
+            'subject.in'         => 'Mata pelajaran tidak tersedia.',
+            'kelas_ids.required' => 'Pilih minimal satu kelas yang akan mengerjakan kuis ini.',
+            'kelas_ids.min'      => 'Pilih minimal satu kelas yang akan mengerjakan kuis ini.',
+            'kelas_ids.*.exists' => 'Kelas yang dipilih tidak ditemukan.',
         ]);
 
-        $quiz = new Quiz($data);
-        $quiz->creator_id = $request->user()->id;
-        $quiz->save();
+        $kelasIds = $data['kelas_ids'];
+        unset($data['kelas_ids']);
+
+        $quiz = DB::transaction(function () use ($data, $kelasIds, $request) {
+            $quiz = new Quiz($data);
+            $quiz->creator_id = $request->user()->id;
+            $quiz->save();
+            $quiz->kelas()->sync($kelasIds);
+
+            return $quiz;
+        });
 
         return redirect()->route('guru.kuis.import', $quiz)
             ->with('success', 'Kuis dibuat. Sekarang impor soalnya dari file CSV.');
@@ -55,7 +76,12 @@ class KuisController extends Controller
 
         $mapel = collect(self::MAPEL)->push($quiz->subject)->filter()->unique()->values()->all();
 
-        return view('guru.kuis.edit', compact('quiz', 'mapel'));
+        return view('guru.kuis.edit', [
+            'quiz'         => $quiz,
+            'mapel'        => $mapel,
+            'daftarKelas'  => $this->daftarKelas(),
+            'kelasDipilih' => $quiz->kelas()->pluck('kelas.id')->all(),
+        ]);
     }
 
     public function update(Request $request, Quiz $quiz)
@@ -66,13 +92,24 @@ class KuisController extends Controller
             'title'       => ['required', 'string', 'max:255'],
             'subject'     => ['required', Rule::in([...self::MAPEL, $quiz->subject])],
             'description' => ['nullable', 'string'],
+            'kelas_ids'   => ['required', 'array', 'min:1'],
+            'kelas_ids.*' => ['integer', 'distinct', 'exists:kelas,id'],
         ], [
-            'title.required'   => 'Judul kuis wajib diisi.',
-            'subject.required' => 'Pilih mata pelajaran.',
-            'subject.in'       => 'Mata pelajaran tidak tersedia.',
+            'title.required'     => 'Judul kuis wajib diisi.',
+            'subject.required'   => 'Pilih mata pelajaran.',
+            'subject.in'         => 'Mata pelajaran tidak tersedia.',
+            'kelas_ids.required' => 'Pilih minimal satu kelas yang akan mengerjakan kuis ini.',
+            'kelas_ids.min'      => 'Pilih minimal satu kelas yang akan mengerjakan kuis ini.',
+            'kelas_ids.*.exists' => 'Kelas yang dipilih tidak ditemukan.',
         ]);
 
-        $quiz->update($data);
+        $kelasIds = $data['kelas_ids'];
+        unset($data['kelas_ids']);
+
+        DB::transaction(function () use ($quiz, $data, $kelasIds) {
+            $quiz->update($data);
+            $quiz->kelas()->sync($kelasIds);
+        });
 
         return redirect()->route('guru.kuis.show', $quiz)->with('success', 'Data kuis diperbarui.');
     }
@@ -90,6 +127,18 @@ class KuisController extends Controller
         $quiz->delete();
 
         return redirect()->route('guru.kuis.index')->with('success', "Kuis \"{$judul}\" dihapus.");
+    }
+
+    /**
+     * Semua kelas, dikelompokkan per tingkat (X, XI, XII) untuk pilihan di form.
+     */
+    private function daftarKelas()
+    {
+        return Kelas::query()
+            ->with('tingkat:id,romawi,angka')
+            ->get(['id', 'nama', 'tingkat_id'])
+            ->sortBy([fn ($a, $b) => ($a->tingkat?->angka ?? 99) <=> ($b->tingkat?->angka ?? 99), ['nama', 'asc']])
+            ->groupBy(fn ($k) => $k->tingkat ? 'Kelas ' . $k->tingkat->romawi : 'Lainnya');
     }
 
     public function import(Request $request, Quiz $quiz)

@@ -17,6 +17,7 @@ class KodeAksesController extends Controller
         ]);
 
         $quiz = Quiz::query()
+            ->untukSiswa($request->user())
             ->where('status', 'published')
             ->where('access_code', mb_strtoupper(trim($data['kode_akses'])))
             ->withCount('questions')

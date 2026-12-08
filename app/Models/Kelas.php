@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\DB;
 
 class Kelas extends Model
@@ -30,6 +31,11 @@ class Kelas extends Model
     public function jurusan(): BelongsTo
     {
         return $this->belongsTo(Jurusan::class);
+    }
+
+    public function quizzes(): BelongsToMany
+    {
+        return $this->belongsToMany(Quiz::class, 'quiz_kelas')->withTimestamps();
     }
 
     public function tingkat(): BelongsTo
@@ -59,8 +65,14 @@ class Kelas extends Model
     {
         $jumlah = $this->jumlahSiswa();
 
-        return $jumlah > 0
-            ? "Kelas {$this->nama} masih memiliki {$jumlah} siswa. Pindahkan siswanya terlebih dahulu."
+        if ($jumlah > 0) {
+            return "Kelas {$this->nama} masih memiliki {$jumlah} siswa. Pindahkan siswanya terlebih dahulu.";
+        }
+
+        $kuis = DB::table('quiz_kelas')->where('kelas_id', $this->id)->count();
+
+        return $kuis > 0
+            ? "Kelas {$this->nama} masih menjadi tujuan {$kuis} kuis. Ubah kelas tujuan kuisnya terlebih dahulu."
             : null;
     }
 

@@ -16,6 +16,8 @@ class SiswaQuizController extends Controller
         $now = Carbon::now();
 
         $quizzes = Quiz::query()
+            ->untukSiswa($request->user())
+            ->with('kelas:kelas.id,kelas.nama')
             ->where('status', 'published')
             ->where(fn ($query) => $query->whereNull('start_at')->orWhere('start_at', '<=', $now))
             ->where(fn ($query) => $query->whereNull('end_at')->orWhere('end_at', '>=', $now))
@@ -38,9 +40,9 @@ class SiswaQuizController extends Controller
 
     public function show(Request $request, Quiz $quiz): JsonResponse
     {
-        abort_unless($this->isAvailable($quiz), 404);
+        abort_unless($this->isAvailable($quiz) && $quiz->bolehDiikutiOleh($request->user()), 404);
 
-        $quiz->loadCount('questions');
+        $quiz->loadCount('questions')->load('kelas:kelas.id,kelas.nama');
 
         $attempt = $request->user()->attempts()
             ->where('quiz_id', $quiz->id)

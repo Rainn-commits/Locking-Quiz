@@ -17,7 +17,7 @@ class QuizAttemptController extends Controller
 {
     public function start(Request $request, Quiz $quiz): JsonResponse
     {
-        abort_unless($this->isQuizAvailable($quiz), 404);
+        abort_unless($this->isQuizAvailable($quiz) && $quiz->bolehDiikutiOleh($request->user()), 404);
 
         $totalQuestions = $quiz->questions()->count();
 

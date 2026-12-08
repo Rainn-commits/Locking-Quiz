@@ -16,6 +16,10 @@ class CekKodeAkses
             $quiz = Quiz::find($quiz);
         }
 
+        if ($quiz && $request->user() && ! $quiz->bolehDiikutiOleh($request->user())) {
+            return response()->json(['message' => 'Kuis tidak ditemukan.'], 404);
+        }
+
         if ($quiz && filled($quiz->access_code)) {
             $kode = mb_strtoupper(trim((string) $request->input('kode_akses', '')));
 

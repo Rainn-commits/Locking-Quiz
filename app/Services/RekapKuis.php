@@ -145,13 +145,19 @@ class RekapKuis
 
     public function daftarKelas(): Collection
     {
-        return DB::table('quiz_attempts')
+        $tujuan = DB::table('quiz_kelas')
+            ->join('kelas', 'kelas.id', '=', 'quiz_kelas.kelas_id')
+            ->where('quiz_kelas.quiz_id', $this->quiz->id)
+            ->get(['kelas.id', 'kelas.nama']);
+
+        $peserta = DB::table('quiz_attempts')
             ->join('siswa', 'siswa.user_id', '=', 'quiz_attempts.user_id')
             ->join('kelas', 'kelas.id', '=', 'siswa.kelas_id')
             ->where('quiz_attempts.quiz_id', $this->quiz->id)
             ->distinct()
-            ->orderBy('kelas.nama')
             ->get(['kelas.id', 'kelas.nama']);
+
+        return $tujuan->concat($peserta)->unique('id')->sortBy('nama')->values();
     }
 
     private function dataSiswa(array $userIds): Collection

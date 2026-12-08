@@ -23,7 +23,10 @@
         <div class="table-wrap">
             <table>
                 <tbody>
-                <tr><td style="width:200px" class="muted">Mulai</td><td>{{ $tgl($kuis->start_at) }}</td></tr>
+                <tr><td style="width:200px" class="muted">Kelas</td>
+                    <td>@include('guru.kuis.partials.label-kelas', ['daftar' => $kuis->kelas])
+                        · <a href="{{ route('guru.kuis.edit', $kuis) }}">Ubah kelas</a></td></tr>
+                <tr><td class="muted">Mulai</td><td>{{ $tgl($kuis->start_at) }}</td></tr>
                 <tr><td class="muted">Selesai</td><td>{{ $tgl($kuis->end_at) }}</td></tr>
                 <tr><td class="muted">Durasi</td><td>{{ $kuis->duration_minutes ? $kuis->duration_minutes . ' menit' : 'Tanpa batas' }}</td></tr>
                 <tr><td class="muted">KKM</td><td>{{ $kuis->passing_score }}</td></tr>

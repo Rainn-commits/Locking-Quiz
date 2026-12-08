@@ -6,7 +6,7 @@
 
 @section('actions')
     <a href="{{ route('guru.dashboard') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Pilih Kelas</a>
-    <a href="{{ route('guru.kuis.create') }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Buat Kuis</a>
+    <a href="{{ route('guru.kuis.create', array_filter(['kelas_id' => $kelas?->id])) }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Buat Kuis</a>
 @endsection
 
 @php
@@ -29,14 +29,14 @@
             @include('admin.partials.icon', ['name' => 'inbox'])
             {{ $q !== '' ? 'Tidak ada kuis yang cocok.' : 'Anda belum memiliki kuis.' }}
             @if ($q === '')
-                <div style="margin-top:12px"><a href="{{ route('guru.kuis.create') }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Buat Kuis Pertama</a></div>
+                <div style="margin-top:12px"><a href="{{ route('guru.kuis.create', array_filter(['kelas_id' => $kelas?->id])) }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Buat Kuis Pertama</a></div>
             @endif
         </div>
     @else
         <div class="table-wrap">
             <table>
                 <thead>
-                <tr><th>#</th><th>Judul</th><th>Mapel</th><th>Soal</th><th>Jadwal</th><th>Status</th><th class="text-right">Aksi</th></tr>
+                <tr><th>#</th><th>Judul</th><th>Mapel</th><th>Kelas</th><th>Soal</th><th>Jadwal</th><th>Status</th><th class="text-right">Aksi</th></tr>
                 </thead>
                 <tbody>
                 @foreach ($kuis as $i => $k)
@@ -47,6 +47,7 @@
                             <span class="sub">Dibuat {{ $tgl($k->created_at) }}</span>
                         </td>
                         <td>{{ $k->subject }}</td>
+                        <td>@include('guru.kuis.partials.label-kelas', ['daftar' => $k->kelas])</td>
                         <td>{{ $k->questions_count }}</td>
                         <td>
                             {{ $tgl($k->start_at) }}

@@ -19,6 +19,10 @@ class QuizController extends Controller
 
         $kuis = $request->user()->quizzes()
             ->withCount('questions')
+            ->with('kelas:kelas.id,kelas.nama')
+            ->when($kelas, fn ($query) => $query->where(fn ($w) => $w
+                ->whereHas('kelas', fn ($k) => $k->whereKey($kelas->id))
+                ->orWhereDoesntHave('kelas')))
             ->when($q !== '', fn ($query) => $query->whereRaw('LOWER(title) LIKE ?', ['%' . mb_strtolower($q) . '%']))
             ->latest()
             ->paginate(15)
@@ -32,6 +36,7 @@ class QuizController extends Controller
         Gate::authorize('view', $quiz);
 
         $quiz->load([
+            'kelas:kelas.id,kelas.nama',
             'questions' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
             'questions.options' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
         ]);

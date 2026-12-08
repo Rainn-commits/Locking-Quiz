@@ -22,6 +22,16 @@ class GuruFiturKuisTest extends TestCase
         return User::factory()->guru()->create(['status' => 'active']);
     }
 
+    private function buatKelas(string $nama = 'X MIPA 1', int $nomor = 1): int
+    {
+        $jurusan = DB::table('jurusan')->where('kode', 'MIPA')->value('id')
+            ?? DB::table('jurusan')->insertGetId(['kode' => 'MIPA', 'nama' => 'MIPA', 'created_at' => now(), 'updated_at' => now()]);
+        $tingkat = DB::table('tingkat_kelas')->where('angka', 10)->value('id')
+            ?? DB::table('tingkat_kelas')->insertGetId(['angka' => 10, 'romawi' => 'X']);
+
+        return DB::table('kelas')->insertGetId(['jurusan_id' => $jurusan, 'tingkat_id' => $tingkat, 'nomor' => $nomor, 'nama' => $nama, 'created_at' => now(), 'updated_at' => now()]);
+    }
+
     private function kuis(User $guru, int $jumlahSoal = 3, array $attr = []): Quiz
     {
         $quiz = Quiz::factory()->for($guru, 'creator')->create($attr + ['status' => 'published', 'start_at' => null, 'end_at' => null, 'duration_minutes' => 30]);
@@ -41,7 +51,9 @@ class GuruFiturKuisTest extends TestCase
         $this->actingAs($guru)->get('/guru/kuis')->assertOk()->assertSee('Buat Kuis');
         $this->get('/guru/kuis/buat')->assertOk();
 
-        $res = $this->post('/guru/kuis', ['title' => 'UH Bab 1', 'subject' => 'Matematika']);
+        $kelas = $this->buatKelas();
+        $this->post('/guru/kuis', ['title' => 'Tanpa kelas', 'subject' => 'Matematika'])->assertSessionHasErrors('kelas_ids');
+        $res = $this->post('/guru/kuis', ['title' => 'UH Bab 1', 'subject' => 'Matematika', 'kelas_ids' => [$kelas]]);
         $quiz = Quiz::where('title', 'UH Bab 1')->firstOrFail();
         $res->assertRedirect(route('guru.kuis.import', $quiz));
 
@@ -54,12 +66,12 @@ class GuruFiturKuisTest extends TestCase
         $this->get(route('guru.kuis.import', $quiz))->assertOk()->assertSee(route('guru.soal.edit', [$quiz, $quiz->questions()->first()]));
 
         $this->get(route('guru.kuis.edit', $quiz))->assertOk();
-        $this->put(route('guru.kuis.update', $quiz), ['title' => 'UH Bab 1 (revisi)', 'subject' => 'Bahasa Inggris'])
+        $this->put(route('guru.kuis.update', $quiz), ['title' => 'UH Bab 1 (revisi)', 'subject' => 'Bahasa Inggris', 'kelas_ids' => [$kelas]])
             ->assertRedirect(route('guru.kuis.show', $quiz));
         $this->assertSame('UH Bab 1 (revisi)', $quiz->fresh()->title);
         $this->assertSame('Bahasa Inggris', $quiz->fresh()->subject);
-        $this->put(route('guru.kuis.update', $quiz), ['title' => 'X', 'subject' => 'Fisika'])->assertSessionHasErrors('subject');
-        $this->post('/guru/kuis', ['title' => 'Y', 'subject' => 'Fisika'])->assertSessionHasErrors('subject');
+        $this->put(route('guru.kuis.update', $quiz), ['title' => 'X', 'subject' => 'Fisika', 'kelas_ids' => [$kelas]])->assertSessionHasErrors('subject');
+        $this->post('/guru/kuis', ['title' => 'Y', 'subject' => 'Fisika', 'kelas_ids' => [$kelas]])->assertSessionHasErrors('subject');
         $this->get('/guru/kuis/buat')->assertSee('<option value="Bahasa Indonesia"', false);
 
         $this->get(route('guru.kuis.show', $quiz))->assertOk()->assertSee('Pengaturan Ujian')->assertSee('Hasil &amp; Pantau', false);
@@ -119,6 +131,10 @@ class GuruFiturKuisTest extends TestCase
         $this->put(route('guru.kuis.pengaturan.update', $quiz), ['passing_score' => 70, 'max_violations' => 3, 'mode_kode' => 'tanpa']);
         $this->assertNull($quiz->fresh()->access_code);
 
+        $this->post(route('guru.kuis.publish', $quiz))->assertSessionHas('error');
+        $this->assertSame('draft', $quiz->fresh()->status);
+        $quiz->kelas()->sync([$this->buatKelas()]);
+
         $this->post(route('guru.kuis.publish', $quiz))->assertSessionHas('success');
         $this->assertSame('published', $quiz->fresh()->status);
         $this->post(route('guru.kuis.tutup', $quiz))->assertSessionHas('success');
@@ -166,10 +182,8 @@ class GuruFiturKuisTest extends TestCase
         $guru = $this->guru();
         $quiz = $this->kuis($guru, 4, ['passing_score' => 70]);
 
-        $jurusan = DB::table('jurusan')->insertGetId(['kode' => 'MIPA', 'nama' => 'MIPA', 'created_at' => now(), 'updated_at' => now()]);
-        $tingkat = DB::table('tingkat_kelas')->where('angka', 10)->value('id')
-            ?? DB::table('tingkat_kelas')->insertGetId(['angka' => 10, 'romawi' => 'X']);
-        $kelas = DB::table('kelas')->insertGetId(['jurusan_id' => $jurusan, 'tingkat_id' => $tingkat, 'nomor' => 1, 'nama' => 'X MIPA 1', 'created_at' => now(), 'updated_at' => now()]);
+        $kelas = $this->buatKelas();
+        $quiz->kelas()->sync([$kelas]);
 
         $buatSiswa = function (string $nama, string $nis) use ($kelas) {
             $u = User::factory()->create(['name' => $nama, 'role' => 'siswa']);

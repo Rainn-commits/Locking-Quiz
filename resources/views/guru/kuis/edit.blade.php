@@ -33,6 +33,8 @@
                 @error('subject') <span class="error">{{ $message }}</span> @enderror
             </div>
 
+            @include('guru.kuis.partials.pilih-kelas')
+
             <div class="field">
                 <label for="description">Deskripsi <span class="muted">(opsional)</span></label>
                 <textarea id="description" name="description" rows="3" class="input">{{ old('description', $quiz->description) }}</textarea>

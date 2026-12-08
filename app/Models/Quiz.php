@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use Database\Factories\QuizFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Quiz extends Model
@@ -83,5 +86,31 @@ class Quiz extends Model
     public function attempts(): HasMany
     {
         return $this->hasMany(QuizAttempt::class);
+    }
+
+    public function kelas(): BelongsToMany
+    {
+        return $this->belongsToMany(Kelas::class, 'quiz_kelas')->withTimestamps()->orderBy('kelas.nama');
+    }
+
+    public function scopeUntukSiswa(Builder $query, User $siswa): Builder
+    {
+        $kelasId = self::kelasIdSiswa($siswa);
+
+        return $query->where(fn (Builder $q) => $q
+            ->whereDoesntHave('kelas')
+            ->when($kelasId, fn (Builder $q) => $q->orWhereHas('kelas', fn (Builder $k) => $k->whereKey($kelasId))));
+    }
+
+    public function bolehDiikutiOleh(User $siswa): bool
+    {
+        return self::query()->whereKey($this->id)->untukSiswa($siswa)->exists();
+    }
+
+    public static function kelasIdSiswa(User $siswa): ?int
+    {
+        $id = DB::table('siswa')->where('user_id', $siswa->id)->value('kelas_id');
+
+        return $id ? (int) $id : null;
     }
 }
