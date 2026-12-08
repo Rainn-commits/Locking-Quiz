@@ -160,6 +160,8 @@ class QuestionController extends Controller
     {
         $position = 0;
 
+        ksort($options);
+
         foreach ($options as $key => $option) {
             $question->options()->create([
                 'option_text' => $option['text'] ?? null,
@@ -182,18 +184,28 @@ class QuestionController extends Controller
         $kept = [];
         $position = 0;
 
+        ksort($options);
+
         foreach ($options as $key => $item) {
             $attributes = [
-                'option_text' => $item['text'] ?? null,
                 'is_correct' => filter_var($item['is_correct'], FILTER_VALIDATE_BOOLEAN),
                 'sort_order' => $position++,
             ];
+
+            if (array_key_exists('text', $item)) {
+                $attributes['option_text'] = $item['text'];
+            }
 
             $newImage = $this->storeOptionImage($request, $key);
             $option = isset($item['id']) ? $existing->get((int) $item['id']) : null;
 
             if ($option === null) {
-                $question->options()->create($attributes + ['image_path' => $newImage]);
+                $question->options()->create([
+                    'option_text' => $item['text'] ?? null,
+                    'image_path' => $newImage,
+                    'is_correct' => $attributes['is_correct'],
+                    'sort_order' => $attributes['sort_order'],
+                ]);
 
                 continue;
             }

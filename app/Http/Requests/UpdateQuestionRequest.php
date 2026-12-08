@@ -55,11 +55,21 @@ class UpdateQuestionRequest extends StoreQuestionRequest
             return true;
         }
 
-        // Tanpa teks dan tanpa unggahan baru: sah hanya jika gambar lamanya dipertahankan.
+        // Tanpa teks dan tanpa unggahan baru: sah jika konten lama dipertahankan.
         $existing = isset($option['id']) ? $this->existingOption($option['id']) : null;
 
-        return $existing?->image_path !== null
-            && ! filter_var($option['remove_image'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        if ($existing === null) {
+            return false;
+        }
+
+        $textDikosongkan = array_key_exists('text', $option)
+            && trim((string) ($option['text'] ?? '')) === '';
+        $gambarDihapus = filter_var($option['remove_image'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        $gambarLamaMasihAda = $existing->image_path !== null && ! $gambarDihapus;
+        $teksLamaMasihAda = trim((string) ($existing->option_text ?? '')) !== '' && ! $textDikosongkan;
+
+        return $gambarLamaMasihAda || $teksLamaMasihAda;
     }
 
     private function existingOption(mixed $id): ?QuestionOption
