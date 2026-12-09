@@ -37,7 +37,7 @@ class QuestionCsvParser
             throw new InvalidArgumentException('File CSV kosong.');
         }
 
-        $header = array_map(fn ($h) => strtolower($this->toText($h)), array_shift($lines));
+        $header = array_map(fn ($h) => $this->namaKolom($h), array_shift($lines));
 
         if (! in_array('soal', $header, true) || ! in_array('jawaban', $header, true)) {
             throw new InvalidArgumentException('Header CSV harus berisi kolom "soal", "a", "b", ..., dan "jawaban".');
@@ -95,7 +95,7 @@ class QuestionCsvParser
                 continue;
             }
 
-            $poin = $data['poin'] ?? ($data['points'] ?? '');
+            $poin = $data['poin'] ?? '';
             if ($poin === '') {
                 $poin = 1;
             } elseif (! ctype_digit($poin) || (int) $poin < 1 || (int) $poin > 100) {
@@ -107,6 +107,22 @@ class QuestionCsvParser
         }
 
         return ['questions' => $questions, 'errors' => $errors];
+    }
+
+    private const ALIAS_KOLOM = [
+        'pertanyaan' => 'soal', 'soal_pertanyaan' => 'soal', 'question' => 'soal',
+        'opsi_a' => 'a', 'opsi_b' => 'b', 'opsi_c' => 'c', 'opsi_d' => 'd', 'opsi_e' => 'e',
+        'pilihan_a' => 'a', 'pilihan_b' => 'b', 'pilihan_c' => 'c', 'pilihan_d' => 'd', 'pilihan_e' => 'e',
+        'jawaban_benar' => 'jawaban', 'kunci' => 'jawaban', 'kunci_jawaban' => 'jawaban', 'answer' => 'jawaban',
+        'points' => 'poin', 'bobot' => 'poin', 'skor' => 'poin',
+    ];
+
+    private function namaKolom(mixed $judul): string
+    {
+        $nama = strtolower($this->toText($judul));
+        $nama = preg_replace('/[\s\-]+/', '_', $nama) ?? $nama;
+
+        return self::ALIAS_KOLOM[$nama] ?? $nama;
     }
 
     public function toText(mixed $value): string

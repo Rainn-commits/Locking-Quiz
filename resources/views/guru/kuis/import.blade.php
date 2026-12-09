@@ -136,6 +136,7 @@
                 <li><b>jawaban</b>: huruf pilihan yang benar, misalnya <b>B</b></li>
                 <li><b>poin</b> (opsional): bobot soal 1–100. Kalau kolom ini tidak ada atau kosong, soal bernilai 1 poin.</li>
             </ul>
+            <p class="muted">Judul kolom lain juga diterima: <b>Pertanyaan</b>, <b>Opsi_A</b>–<b>Opsi_E</b>, <b>Jawaban_Benar</b>. Kolom tambahan seperti Pembahasan atau No_Soal diabaikan.</p>
             <p class="muted">CSV dari Excel (pemisah <b>;</b>) juga bisa dipakai. Kalau ada satu baris yang salah, tidak ada soal yang disimpan.</p>
             <a href="{{ route('guru.kuis.template') }}" class="btn btn-navy btn-block">
                 @include('admin.partials.icon', ['name' => 'download']) Unduh Template CSV
@@ -242,7 +243,17 @@
         const reader = new FileReader();
         reader.onload = () => {
             const rows = parseCsv(String(reader.result));
-            const header = (rows.shift() || []).map(h => h.trim().toLowerCase());
+            const alias = {
+                pertanyaan: 'soal', soal_pertanyaan: 'soal', question: 'soal',
+                opsi_a: 'a', opsi_b: 'b', opsi_c: 'c', opsi_d: 'd', opsi_e: 'e',
+                pilihan_a: 'a', pilihan_b: 'b', pilihan_c: 'c', pilihan_d: 'd', pilihan_e: 'e',
+                jawaban_benar: 'jawaban', kunci: 'jawaban', kunci_jawaban: 'jawaban', answer: 'jawaban',
+                points: 'poin', bobot: 'poin', skor: 'poin',
+            };
+            const header = (rows.shift() || []).map(h => {
+                const n = h.replace(/^\uFEFF/, '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+                return alias[n] || n;
+            });
             const col = n => header.indexOf(n);
             const huruf = ['a', 'b', 'c', 'd', 'e'];
 

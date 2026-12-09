@@ -102,9 +102,10 @@ class KuisKelasTest extends TestCase
         $guru = $this->guru();
         $this->actingAs($guru);
 
-        $this->get('/guru/kuis/buat?kelas_id=' . $this->kelasA)->assertOk()
-            ->assertSee('X TKJ 1')->assertSee('X TKJ 2')
-            ->assertSee('value="' . $this->kelasA . '" checked', false);
+        $html = $this->get('/guru/kuis/buat?kelas_id=' . $this->kelasA)->assertOk()
+            ->assertSee('X TKJ 1')->assertSee('X TKJ 2')->getContent();
+        $this->assertMatchesRegularExpression('/value="' . $this->kelasA . '"[^>]*checked/', $html);
+        $this->assertDoesNotMatchRegularExpression('/value="' . $this->kelasB . '"[^>]*checked/', $html);
 
         $this->post('/guru/kuis', ['title' => 'UH Jaringan', 'subject' => 'Matematika', 'kelas_ids' => [$this->kelasA, 999999]])
             ->assertSessionHasErrors('kelas_ids.1');
@@ -121,7 +122,8 @@ class KuisKelasTest extends TestCase
             ->assertSee('Kuis tanpa kelas')->assertSee('Belum ada kelas')->assertSee('1 kuis Anda belum punya kelas tujuan');
         $this->get(route('guru.kuis.show', $quiz))->assertOk()->assertSee('X TKJ 1');
 
-        $this->get(route('guru.kuis.edit', $quiz))->assertOk()->assertSee('value="' . $this->kelasA . '" checked', false);
+        $html = $this->get(route('guru.kuis.edit', $quiz))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/value="' . $this->kelasA . '"[^>]*checked/', $html);
         $this->put(route('guru.kuis.update', $quiz), ['title' => 'UH Jaringan', 'subject' => 'Matematika', 'kelas_ids' => [$this->kelasB]])
             ->assertSessionHasNoErrors();
         $this->assertSame([$this->kelasB], $quiz->kelas()->pluck('kelas.id')->all());

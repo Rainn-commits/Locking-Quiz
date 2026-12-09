@@ -131,10 +131,8 @@ class KuisController extends Controller
     private function daftarKelas()
     {
         return Kelas::query()
-            ->with('tingkat:id,romawi,angka')
-            ->get(['id', 'nama', 'tingkat_id'])
-            ->sortBy([fn ($a, $b) => ($a->tingkat?->angka ?? 99) <=> ($b->tingkat?->angka ?? 99), ['nama', 'asc']])
-            ->groupBy(fn ($k) => $k->tingkat ? 'Kelas ' . $k->tingkat->romawi : 'Lainnya');
+            ->with(['tingkat:id,romawi,angka', 'jurusan:id,kode,nama'])
+            ->get(['id', 'nama', 'nomor', 'jurusan_id', 'tingkat_id']);
     }
 
     public function import(Request $request, Quiz $quiz)
