@@ -5,6 +5,7 @@ use App\Http\Controllers\Panel;
 use App\Http\Middleware\EnsureAdminWeb;
 use App\Http\Middleware\EnsureGuruWeb;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AkunController;
 
 Route::get('/', function () {
     $user = auth('web')->user();
@@ -25,6 +26,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware(EnsureAdminWeb::class)->group(function () {
         Route::post('logout', [Panel\AuthController::class, 'logout'])->name('logout');
         Route::get('/', Panel\DashboardController::class)->name('dashboard');
+        Route::get('akun/password', [AkunController::class, 'editPassword'])->name('akun.password');
+        Route::put('akun/password', [AkunController::class, 'updatePassword'])->middleware('throttle:10,1')->name('akun.password.update');
 
         Route::resource('guru', Panel\GuruController::class)->except('show');
         Route::get('siswa', [Panel\SiswaController::class, 'index'])->name('siswa.index');
@@ -58,6 +61,8 @@ Route::prefix('guru')->name('guru.')->group(function () {
     Route::middleware(EnsureGuruWeb::class)->group(function () {
         Route::post('logout', [Guru\AuthController::class, 'logout'])->name('logout');
         Route::get('/', [Guru\KelasController::class, 'index'])->name('dashboard');
+        Route::get('akun/password', [AkunController::class, 'editPassword'])->name('akun.password');
+        Route::put('akun/password', [AkunController::class, 'updatePassword'])->middleware('throttle:10,1')->name('akun.password.update');
         Route::get('kelas', fn () => redirect()->route('guru.dashboard'))->name('kelas.index');
         Route::get('kuis', [Guru\QuizController::class, 'index'])->name('kuis.index');
         Route::get('kuis/{quiz}', [Guru\QuizController::class, 'show'])->whereNumber('quiz')->name('kuis.show');

@@ -40,6 +40,9 @@
                     <small>{{ $guru->email }}</small>
                 </div>
             </div>
+            <a href="{{ route('guru.akun.password') }}" class="btn btn-ghost btn-sm" style="margin-bottom:8px">
+                @include('admin.partials.icon', ['name' => 'key']) Ganti Password
+            </a>
             <form method="POST" action="{{ route('guru.logout') }}">
                 @csrf
                 <button type="submit" class="btn btn-ghost btn-sm">
