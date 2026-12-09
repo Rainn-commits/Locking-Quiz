@@ -9,11 +9,13 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\DiskPublik;
 use Tests\TestCase;
 
 class SubjectManagementTest extends TestCase
 {
     use LazilyRefreshDatabase;
+    use DiskPublik;
 
     public function test_guru_creates_subject_with_optional_image(): void
     {
@@ -30,7 +32,7 @@ class SubjectManagementTest extends TestCase
             ->assertJsonPath('subject.name', 'Matematika');
 
         $subject = Subject::firstWhere('name', 'Matematika');
-        Storage::disk('public')->assertExists($subject->image_path);
+        $this->diskPublik()->assertExists($subject->image_path);
         $this->assertStringContainsString($subject->image_path, $response->json('subject.image_url'));
     }
 
@@ -58,7 +60,7 @@ class SubjectManagementTest extends TestCase
         Sanctum::actingAs(User::factory()->guru()->create());
 
         $subject = Subject::factory()->create([
-            'image_path' => Storage::disk('public')->putFile('subjects', UploadedFile::fake()->image('old.jpg')),
+            'image_path' => $this->diskPublik()->putFile('subjects', UploadedFile::fake()->image('old.jpg')),
         ]);
         $oldPath = $subject->image_path;
 
@@ -67,14 +69,14 @@ class SubjectManagementTest extends TestCase
         ])->assertOk();
 
         $subject->refresh();
-        Storage::disk('public')->assertMissing($oldPath);
-        Storage::disk('public')->assertExists($subject->image_path);
+        $this->diskPublik()->assertMissing($oldPath);
+        $this->diskPublik()->assertExists($subject->image_path);
 
         $newPath = $subject->image_path;
 
         $this->deleteJson("/api/subjects/{$subject->id}")->assertOk();
 
-        Storage::disk('public')->assertMissing($newPath);
+        $this->diskPublik()->assertMissing($newPath);
         $this->assertDatabaseMissing('subjects', ['id' => $subject->id]);
     }
 
@@ -83,7 +85,7 @@ class SubjectManagementTest extends TestCase
         Storage::fake('public');
         $subject = Subject::factory()->create([
             'name' => 'Matematika',
-            'image_path' => Storage::disk('public')->putFile('subjects', UploadedFile::fake()->image('math.jpg')),
+            'image_path' => $this->diskPublik()->putFile('subjects', UploadedFile::fake()->image('math.jpg')),
         ]);
         Sanctum::actingAs(User::factory()->guru()->create());
 

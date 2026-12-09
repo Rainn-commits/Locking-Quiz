@@ -9,29 +9,25 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\DiskPublik;
 use Tests\TestCase;
 
-/** Gambar pada pilihan jawaban di Panel Guru (web). */
 class GuruPanelOptionImageTest extends TestCase
 {
     use LazilyRefreshDatabase;
+    use DiskPublik;
 
     private function guru(): User
     {
         return User::factory()->guru()->create(['status' => 'active']);
     }
 
-    /**
-     * Soal dengan pilihan A (hanya gambar, salah) dan B (teks, benar).
-     *
-     * @return array{0: Quiz, 1: Question, 2: QuestionOption, 3: QuestionOption, 4: string}
-     */
     private function setUpQuestion(User $guru): array
     {
         Storage::fake('public');
         $quiz = Quiz::factory()->for($guru, 'creator')->create();
         $question = Question::factory()->for($quiz)->create();
-        $path = Storage::disk('public')->putFile('question-options', UploadedFile::fake()->image('a.png'));
+        $path = $this->diskPublik()->putFile('question-options', UploadedFile::fake()->image('a.png'));
         $a = QuestionOption::factory()->for($question)->create(['option_text' => null, 'image_path' => $path, 'is_correct' => false, 'sort_order' => 0]);
         $b = QuestionOption::factory()->for($question)->correct()->create(['option_text' => 'B', 'sort_order' => 1]);
 
@@ -72,7 +68,7 @@ class GuruPanelOptionImageTest extends TestCase
         ])->assertRedirect(route('guru.kuis.show', $quiz));
 
         $this->assertSame($path, $a->fresh()->image_path);
-        Storage::disk('public')->assertExists($path);
+        $this->diskPublik()->assertExists($path);
         $this->assertSame('B revisi', $b->fresh()->option_text);
         $this->assertSame(2, $question->options()->count());
     }
@@ -93,8 +89,8 @@ class GuruPanelOptionImageTest extends TestCase
 
         $a->refresh();
         $this->assertNotSame($path, $a->image_path);
-        Storage::disk('public')->assertMissing($path);
-        Storage::disk('public')->assertExists($a->image_path);
+        $this->diskPublik()->assertMissing($path);
+        $this->diskPublik()->assertExists($a->image_path);
     }
 
     public function test_update_removes_option_image_when_option_still_has_text(): void
@@ -114,7 +110,7 @@ class GuruPanelOptionImageTest extends TestCase
         $a->refresh();
         $this->assertNull($a->image_path);
         $this->assertSame('A kini bertulisan', $a->option_text);
-        Storage::disk('public')->assertMissing($path);
+        $this->diskPublik()->assertMissing($path);
     }
 
     public function test_removing_the_only_content_of_an_option_drops_it(): void
@@ -134,7 +130,7 @@ class GuruPanelOptionImageTest extends TestCase
         ])->assertRedirect();
 
         $this->assertDatabaseMissing('question_options', ['id' => $a->id]);
-        Storage::disk('public')->assertMissing($path);
+        $this->diskPublik()->assertMissing($path);
         $this->assertSame(['B', 'C'], $question->options()->orderBy('sort_order')->pluck('option_text')->all());
     }
 
@@ -156,8 +152,8 @@ class GuruPanelOptionImageTest extends TestCase
         $options = Question::firstWhere('prompt', 'Mana gambar kucing?')->options()->orderBy('sort_order')->get();
         $this->assertCount(2, $options);
         $this->assertNull($options[0]->option_text);
-        Storage::disk('public')->assertExists($options[0]->image_path);
-        Storage::disk('public')->assertExists($options[1]->image_path);
+        $this->diskPublik()->assertExists($options[0]->image_path);
+        $this->diskPublik()->assertExists($options[1]->image_path);
         $this->assertTrue($options[1]->is_correct);
     }
 

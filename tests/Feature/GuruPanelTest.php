@@ -9,15 +9,19 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\BuatPengguna;
+use Tests\Concerns\DiskPublik;
 use Tests\TestCase;
 
 class GuruPanelTest extends TestCase
 {
     use LazilyRefreshDatabase;
+    use BuatPengguna;
+    use DiskPublik;
 
     private function guru(array $attrs = []): User
     {
-        return User::factory()->guru()->create($attrs + ['status' => 'active']);
+        return $this->buatGuru($attrs + ['status' => 'active']);
     }
 
     private function quizWithQuestion(User $guru): array
@@ -53,7 +57,7 @@ class GuruPanelTest extends TestCase
 
     public function test_non_guru_cannot_open_guru_panel(): void
     {
-        $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        $admin = $this->buatUser(['role' => 'admin', 'status' => 'active']);
 
         $this->actingAs($admin)->get('/guru')->assertRedirect(route('guru.login'));
     }
@@ -168,8 +172,8 @@ class GuruPanelTest extends TestCase
 
         $question->refresh();
         $this->assertNotSame($lama, $question->image_path);
-        Storage::disk('public')->assertMissing($lama);
-        Storage::disk('public')->assertExists($question->image_path);
+        $this->diskPublik()->assertMissing($lama);
+        $this->diskPublik()->assertExists($question->image_path);
 
         $baru = $question->image_path;
         $this->actingAs($guru)->put(route('guru.soal.update', [$quiz, $question]), $this->payload([
@@ -177,7 +181,7 @@ class GuruPanelTest extends TestCase
         ]))->assertRedirect();
 
         $this->assertNull($question->fresh()->image_path);
-        Storage::disk('public')->assertMissing($baru);
+        $this->diskPublik()->assertMissing($baru);
     }
 
     public function test_update_without_image_keeps_existing_image(): void
@@ -191,7 +195,7 @@ class GuruPanelTest extends TestCase
         $this->actingAs($guru)->put(route('guru.soal.update', [$quiz, $question]), $this->payload())->assertRedirect();
 
         $this->assertSame($path, $question->fresh()->image_path);
-        Storage::disk('public')->assertExists($path);
+        $this->diskPublik()->assertExists($path);
     }
 
     public function test_update_requires_two_options_and_a_filled_correct_answer(): void
