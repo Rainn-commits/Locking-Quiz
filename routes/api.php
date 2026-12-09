@@ -50,6 +50,7 @@ Route::prefix('biodata')->where(['id' => '[0-9]+'])->group(function () {
     Route::put('/{id}/tingkat', [BiodataController::class, 'simpanTingkat']);
     Route::get('/{id}/kelas', [BiodataController::class, 'kelas']);
     Route::put('/{id}/kelas', [BiodataController::class, 'simpanKelas']);
+    Route::post('/{id}/hubungkan', [BiodataController::class, 'hubungkan'])->middleware('auth:sanctum');
 });
 
 Route::get('/jurusan', [BiodataController::class, 'jurusan']);

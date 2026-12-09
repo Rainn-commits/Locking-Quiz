@@ -9,19 +9,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/**
- * API untuk alur layar biodata:
- * identity_screen (nama) -> nomor_induk_screen (NIS) -> jurusan_screen
- * -> kelas_screen (tingkat X/XI/XII) -> pilih rombel -> selesai (100%).
- */
 class BiodataController extends Controller
 {
-    // Urutan langkah; progres = jumlah langkah terisi berurutan x 20%.
     private const LANGKAH = ['nama_lengkap', 'nis', 'jurusan_id', 'tingkat_id', 'kelas_id'];
 
-    /* ---------- Data pilihan untuk layar ---------- */
-
-    // jurusan_screen
     public function jurusan(): JsonResponse
     {
         $data = DB::table('jurusan')->orderBy('id')->get(['id', 'kode', 'nama', 'ikon'])
@@ -30,7 +21,6 @@ class BiodataController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    // kelas_screen (kelas X, XI, XII)
     public function tingkat(): JsonResponse
     {
         $data = DB::table('tingkat_kelas')->orderBy('angka')->get(['id', 'angka', 'romawi', 'ikon'])
@@ -39,8 +29,6 @@ class BiodataController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    // layar pilih rombel: X Perbankan 1, 2, 3
-    // Pakai jurusan & tingkat yang sudah dipilih siswa ini.
     public function kelas(int $id): JsonResponse
     {
         $siswa = $this->siswa($id);
@@ -63,9 +51,6 @@ class BiodataController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    /* ---------- Biodata siswa (tanpa login, pakai id siswa) ---------- */
-
-    // start_screens: tombol "Mulai" -> buat data siswa baru, simpan "id" di aplikasi
     public function mulai(): JsonResponse
     {
         $now = now();
@@ -81,7 +66,6 @@ class BiodataController extends Controller
         return $this->respon($this->siswa($id));
     }
 
-    // identity_screen
     public function simpanNama(Request $request, int $id): JsonResponse
     {
         $data = $request->validate([
@@ -91,7 +75,6 @@ class BiodataController extends Controller
         return $this->simpan($id, ['nama_lengkap' => trim($data['nama_lengkap'])], 'Nama tersimpan.');
     }
 
-    // nomor_induk_screen
     public function simpanNis(Request $request, int $id): JsonResponse
     {
         $siswa = $this->siswa($id);
@@ -110,7 +93,6 @@ class BiodataController extends Controller
         return $this->simpan($id, ['nis' => $data['nis']], 'NIS/NISN tersimpan.');
     }
 
-    // jurusan_screen
     public function simpanJurusan(Request $request, int $id): JsonResponse
     {
         $siswa = $this->siswa($id);
@@ -128,7 +110,6 @@ class BiodataController extends Controller
         return $this->simpan($id, $ubah, 'Jurusan tersimpan.');
     }
 
-    // kelas_screen (X / XI / XII)
     public function simpanTingkat(Request $request, int $id): JsonResponse
     {
         $siswa = $this->siswa($id);
@@ -146,7 +127,6 @@ class BiodataController extends Controller
         return $this->simpan($id, $ubah, 'Tingkat kelas tersimpan.');
     }
 
-    // layar pilih rombel
     public function simpanKelas(Request $request, int $id): JsonResponse
     {
         $siswa = $this->siswa($id);
@@ -166,14 +146,42 @@ class BiodataController extends Controller
         return $this->simpan($id, ['kelas_id' => $data['kelas_id']], 'Biodata lengkap!');
     }
 
-    /* ---------- Helper ---------- */
+    public function hubungkan(Request $request, int $id): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->role === 'siswa', 403, 'Hanya akun siswa yang bisa memiliki biodata.');
 
-    // Ambil data siswa berdasarkan id; 404 kalau tidak ada.
+        $siswa = DB::transaction(function () use ($id, $user) {
+            $siswa = DB::table('siswa')->where('id', $id)->lockForUpdate()->first();
+            abort_if(! $siswa, 404, 'Data siswa tidak ditemukan.');
+
+            if ((int) $siswa->user_id === (int) $user->id) {
+                return $siswa; // sudah tersambung
+            }
+            if ($siswa->user_id !== null) {
+                throw ValidationException::withMessages(['siswa_id' => ['Biodata ini sudah terhubung dengan akun lain.']]);
+            }
+            if (DB::table('siswa')->where('user_id', $user->id)->exists()) {
+                throw ValidationException::withMessages(['siswa_id' => ['Akun ini sudah memiliki biodata.']]);
+            }
+
+            DB::table('siswa')->where('id', $id)->update(['user_id' => $user->id, 'updated_at' => now()]);
+
+            return DB::table('siswa')->where('id', $id)->first();
+        });
+
+        return $this->respon($siswa, 'Biodata tersambung ke akun.');
+    }
+
     private function siswa(int $id): object
     {
         $siswa = DB::table('siswa')->where('id', $id)->first();
 
         abort_if(! $siswa, 404, 'Data siswa tidak ditemukan.');
+
+        if ($siswa->user_id !== null && (int) auth('sanctum')->id() !== (int) $siswa->user_id) {
+            abort(403, 'Biodata ini milik akun lain. Silakan login dengan akun tersebut.');
+        }
 
         return $siswa;
     }

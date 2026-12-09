@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\PasswordResetOtp;
+use App\Models\Siswa;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,14 +22,38 @@ class AuthController extends Controller
             'name'     => ['required', 'string', 'max:255'],
             'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            // id biodata dari POST /api/biodata (tombol "Mulai"), agar biodata tersambung ke akun ini.
+            'siswa_id' => ['nullable', 'integer'],
         ]);
 
-        $user  = User::create($data);
+        $siswaId = $data['siswa_id'] ?? null;
+        unset($data['siswa_id']);
+
+        $user = DB::transaction(function () use ($data, $siswaId) {
+            $biodata = null;
+
+            if ($siswaId) {
+                $biodata = Siswa::query()->lockForUpdate()->find($siswaId);
+
+                if (! $biodata) {
+                    throw ValidationException::withMessages(['siswa_id' => ['Data biodata tidak ditemukan.']]);
+                }
+                if ($biodata->user_id) {
+                    throw ValidationException::withMessages(['siswa_id' => ['Biodata ini sudah terhubung dengan akun lain.']]);
+                }
+            }
+
+            $user = User::create($data + ['role' => 'siswa']);
+            $biodata?->update(['user_id' => $user->id]);
+
+            return $user;
+        });
+
         $token = $user->createToken('mobile')->plainTextToken;
 
         return response()->json([
             'message' => 'Registrasi berhasil',
-            'user'    => $user,
+            'user'    => $user->load('siswa.kelas:id,nama'),
             'token'   => $token,
         ], 201);
     }
@@ -56,7 +82,7 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => $request->user()]);
+        return response()->json(['user' => $request->user()->load('siswa.kelas:id,nama')]);
     }
 
     public function logout(Request $request): JsonResponse
