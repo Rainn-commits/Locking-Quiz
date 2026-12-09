@@ -20,7 +20,6 @@ class GuruPanelTest extends TestCase
         return User::factory()->guru()->create($attrs + ['status' => 'active']);
     }
 
-    /** Kuis milik $guru berisi satu soal dengan opsi A (salah), B (benar). */
     private function quizWithQuestion(User $guru): array
     {
         $quiz = Quiz::factory()->for($guru, 'creator')->create();
@@ -98,7 +97,8 @@ class GuruPanelTest extends TestCase
         $jurusan = \App\Models\Jurusan::create(['kode' => 'PBK', 'nama' => 'Perbankan']);
         $tingkat = \App\Models\TingkatKelas::create(['angka' => 10, 'romawi' => 'X']);
         $kelas = \App\Models\Kelas::simpan(['jurusan_id' => $jurusan->id, 'tingkat_id' => $tingkat->id, 'nomor' => 1]);
-        Quiz::factory()->for($guru, 'creator')->create(['title' => 'Kuis Milik Saya']);
+        Quiz::factory()->for($guru, 'creator')->create(['title' => 'Kuis Milik Saya'])->kelas()->sync([$kelas->id]);
+        Quiz::factory()->for($guru, 'creator')->create(['title' => 'Kuis Kelas Lain']);
 
         $this->actingAs($guru)->get('/guru')
             ->assertOk()
@@ -109,7 +109,8 @@ class GuruPanelTest extends TestCase
         $this->actingAs($guru)->get(route('guru.kuis.index', ['kelas_id' => $kelas->id]))
             ->assertOk()
             ->assertSee('X Perbankan 1')
-            ->assertSee('Kuis Milik Saya');
+            ->assertSee('Kuis Milik Saya')
+            ->assertDontSee('Kuis Kelas Lain');
     }
 
     public function test_edit_form_is_prefilled_with_question_and_options(): void

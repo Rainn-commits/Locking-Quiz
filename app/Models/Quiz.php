@@ -97,9 +97,11 @@ class Quiz extends Model
     {
         $kelasId = self::kelasIdSiswa($siswa);
 
-        return $query->where(fn (Builder $q) => $q
-            ->whereDoesntHave('kelas')
-            ->when($kelasId, fn (Builder $q) => $q->orWhereHas('kelas', fn (Builder $k) => $k->whereKey($kelasId))));
+        if (! $kelasId) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->whereHas('kelas', fn (Builder $k) => $k->whereKey($kelasId));
     }
 
     public function bolehDiikutiOleh(User $siswa): bool

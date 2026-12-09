@@ -20,15 +20,22 @@ class QuizController extends Controller
         $kuis = $request->user()->quizzes()
             ->withCount('questions')
             ->with('kelas:kelas.id,kelas.nama')
-            ->when($kelas, fn ($query) => $query->where(fn ($w) => $w
-                ->whereHas('kelas', fn ($k) => $k->whereKey($kelas->id))
-                ->orWhereDoesntHave('kelas')))
+            // Dari halaman kelas: hanya kuis yang ditujukan untuk kelas itu.
+            ->when($kelas, fn ($query) => $query->whereHas('kelas', fn ($k) => $k->whereKey($kelas->id)))
             ->when($q !== '', fn ($query) => $query->whereRaw('LOWER(title) LIKE ?', ['%' . mb_strtolower($q) . '%']))
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
-        return view('guru.kuis.index', ['kuis' => $kuis, 'q' => $q, 'kelas' => $kelas, 'daftarStatus' => self::STATUS]);
+        $tanpaKelas = $request->user()->quizzes()->whereDoesntHave('kelas')->count();
+
+        return view('guru.kuis.index', [
+            'kuis'         => $kuis,
+            'q'            => $q,
+            'kelas'        => $kelas,
+            'daftarStatus' => self::STATUS,
+            'tanpaKelas'   => $tanpaKelas,
+        ]);
     }
 
     public function show(Quiz $quiz)

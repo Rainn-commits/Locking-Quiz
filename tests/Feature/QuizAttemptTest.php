@@ -9,11 +9,19 @@ use App\Models\QuizAttempt;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\SiswaBerkelas;
 use Tests\TestCase;
 
 class QuizAttemptTest extends TestCase
 {
     use LazilyRefreshDatabase;
+    use SiswaBerkelas;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->siapkanKelasUji();
+    }
 
     /**
      * @param  array<string, mixed>  $overrides
@@ -55,7 +63,7 @@ class QuizAttemptTest extends TestCase
 
     public function test_siswa_starts_attempt_with_question_snapshot(): void
     {
-        $siswa = User::factory()->create();
+        $siswa = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions(3);
 
         $this->startAttempt($siswa, $quiz);
@@ -70,7 +78,7 @@ class QuizAttemptTest extends TestCase
 
     public function test_starting_twice_reuses_active_attempt(): void
     {
-        $siswa = User::factory()->create();
+        $siswa = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions();
         $first = $this->startAttempt($siswa, $quiz);
 
@@ -83,7 +91,7 @@ class QuizAttemptTest extends TestCase
 
     public function test_draft_quiz_cannot_be_started(): void
     {
-        $siswa = User::factory()->create();
+        $siswa = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions(1, ['status' => 'draft']);
         Sanctum::actingAs($siswa);
 
@@ -93,7 +101,7 @@ class QuizAttemptTest extends TestCase
 
     public function test_attempt_questions_do_not_leak_correct_answer(): void
     {
-        $siswa = User::factory()->create();
+        $siswa = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions();
         $attemptId = $this->startAttempt($siswa, $quiz);
 
@@ -107,7 +115,7 @@ class QuizAttemptTest extends TestCase
 
     public function test_all_correct_answers_pass_the_quiz(): void
     {
-        $siswa = User::factory()->create();
+        $siswa = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions(2, ['passing_score' => 50]);
         $attemptId = $this->startAttempt($siswa, $quiz);
 
@@ -131,7 +139,7 @@ class QuizAttemptTest extends TestCase
 
     public function test_unanswered_and_wrong_answers_score_zero(): void
     {
-        $siswa = User::factory()->create();
+        $siswa = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions(2);
         $attemptId = $this->startAttempt($siswa, $quiz);
 
@@ -152,7 +160,7 @@ class QuizAttemptTest extends TestCase
 
     public function test_submit_is_idempotent(): void
     {
-        $siswa = User::factory()->create();
+        $siswa = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions(1, ['passing_score' => 70]);
         $attemptId = $this->startAttempt($siswa, $quiz);
 
@@ -177,18 +185,18 @@ class QuizAttemptTest extends TestCase
 
     public function test_other_siswa_cannot_open_attempt(): void
     {
-        $pemilik = User::factory()->create();
+        $pemilik = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions(1);
         $attemptId = $this->startAttempt($pemilik, $quiz);
 
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs($this->siswaBerkelas());
 
         $this->getJson("/api/siswa/attempts/{$attemptId}")->assertNotFound();
     }
 
     public function test_answer_with_option_from_other_question_is_rejected(): void
     {
-        $siswa = User::factory()->create();
+        $siswa = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions(1);
         $otherQuiz = $this->quizWithQuestions(1);
         $foreignOption = $otherQuiz->questions()->firstOrFail()->options()->firstOrFail();
@@ -204,7 +212,7 @@ class QuizAttemptTest extends TestCase
 
     public function test_expired_attempt_is_finalized_automatically(): void
     {
-        $siswa = User::factory()->create();
+        $siswa = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions(1, ['duration_minutes' => 30]);
         $attempt = $siswa->attempts()->create([
             'quiz_id' => $quiz->id,
@@ -223,7 +231,7 @@ class QuizAttemptTest extends TestCase
 
     public function test_answer_after_submit_is_rejected(): void
     {
-        $siswa = User::factory()->create();
+        $siswa = $this->siswaBerkelas();
         $quiz = $this->quizWithQuestions(1);
         $attemptId = $this->startAttempt($siswa, $quiz);
         $this->postJson("/api/siswa/attempts/{$attemptId}/submit")->assertOk();

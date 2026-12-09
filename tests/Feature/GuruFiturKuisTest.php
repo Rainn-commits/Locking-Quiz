@@ -11,11 +11,19 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\SiswaBerkelas;
 use Tests\TestCase;
 
 class GuruFiturKuisTest extends TestCase
 {
     use LazilyRefreshDatabase;
+    use SiswaBerkelas;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->siapkanKelasUji();
+    }
 
     private function guru(): User
     {
@@ -131,6 +139,7 @@ class GuruFiturKuisTest extends TestCase
         $this->put(route('guru.kuis.pengaturan.update', $quiz), ['passing_score' => 70, 'max_violations' => 3, 'mode_kode' => 'tanpa']);
         $this->assertNull($quiz->fresh()->access_code);
 
+        $quiz->kelas()->detach();
         $this->post(route('guru.kuis.publish', $quiz))->assertSessionHas('error');
         $this->assertSame('draft', $quiz->fresh()->status);
         $quiz->kelas()->sync([$this->buatKelas()]);
@@ -165,14 +174,14 @@ class GuruFiturKuisTest extends TestCase
             return $a;
         };
 
-        $s1 = $ambil(User::factory()->create());
-        $s2 = $ambil(User::factory()->create());
+        $s1 = $ambil($this->siswaBerkelas());
+        $s2 = $ambil($this->siswaBerkelas());
         $this->assertEqualsCanonicalizing($urutanAsli, array_column($s1, 'id'));
         $this->assertNotSame(array_column($s1, 'id'), array_column($s2, 'id'));
         $this->assertNotSame($urutanAsli, array_column($s1, 'id'));
 
         $quiz->update(['shuffle_questions' => false, 'shuffle_options' => false]);
-        $s3 = $ambil(User::factory()->create());
+        $s3 = $ambil($this->siswaBerkelas());
         $this->assertSame($urutanAsli, array_column($s3, 'id'));
         $this->assertSame(['A0', 'B0', 'C0', 'D0'], array_column($s3[0]['options'], 'text'));
     }

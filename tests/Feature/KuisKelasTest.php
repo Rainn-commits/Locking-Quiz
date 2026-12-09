@@ -59,7 +59,7 @@ class KuisKelasTest extends TestCase
         return $quiz;
     }
 
-    public function test_siswa_hanya_melihat_kuis_kelasnya_dan_kuis_lama_tanpa_kelas(): void
+    public function test_siswa_hanya_melihat_kuis_untuk_kelasnya(): void
     {
         $guru = $this->guru();
         $untukA = $this->kuis($guru, [$this->kelasA], ['title' => 'Untuk A']);
@@ -69,17 +69,18 @@ class KuisKelasTest extends TestCase
 
         Sanctum::actingAs($this->siswa($this->kelasA));
         $judul = collect($this->getJson('/api/siswa/quizzes')->assertOk()->json('quizzes'))->pluck('title')->sort()->values()->all();
-        $this->assertSame(['Kuis lama', 'Untuk A', 'Untuk A dan B'], $judul);
+        $this->assertSame(['Untuk A', 'Untuk A dan B'], $judul);
         $this->assertSame('X TKJ 1', $this->getJson("/api/siswa/quizzes/{$untukA->id}")->assertOk()->json('quiz.kelas.0.nama'));
 
         $this->getJson("/api/siswa/quizzes/{$untukB->id}")->assertNotFound();
         $this->postJson("/api/siswa/quizzes/{$untukB->id}/attempts")->assertNotFound();
         $this->postJson("/api/siswa/quizzes/{$untukA->id}/attempts")->assertSuccessful();
-        $this->postJson("/api/siswa/quizzes/{$lama->id}/attempts")->assertSuccessful();
+        $this->getJson("/api/siswa/quizzes/{$lama->id}")->assertNotFound();
+        $this->postJson("/api/siswa/quizzes/{$lama->id}/attempts")->assertNotFound();
         $this->postJson("/api/siswa/quizzes/{$untukAB->id}/attempts")->assertSuccessful();
 
         Sanctum::actingAs($this->siswa(null));
-        $this->assertSame(['Kuis lama'], collect($this->getJson('/api/siswa/quizzes')->json('quizzes'))->pluck('title')->all());
+        $this->assertSame([], $this->getJson('/api/siswa/quizzes')->assertOk()->json('quizzes'));
     }
 
     public function test_kode_akses_kuis_kelas_lain_dianggap_tidak_ada(): void
@@ -112,9 +113,12 @@ class KuisKelasTest extends TestCase
         $this->assertSame([$this->kelasA], $quiz->kelas()->pluck('kelas.id')->all());
 
         $this->kuis($guru, [$this->kelasB], ['title' => 'Kuis B saja']);
+        $this->kuis($guru, [], ['title' => 'Kuis tanpa kelas']);
 
-        $this->get('/guru/kuis?kelas_id=' . $this->kelasA)->assertOk()->assertSee('UH Jaringan')->assertDontSee('Kuis B saja');
-        $this->get('/guru/kuis')->assertOk()->assertSee('UH Jaringan')->assertSee('Kuis B saja');
+        $this->get('/guru/kuis?kelas_id=' . $this->kelasA)->assertOk()->assertSee('UH Jaringan')
+            ->assertDontSee('Kuis B saja')->assertDontSee('Kuis tanpa kelas');
+        $this->get('/guru/kuis')->assertOk()->assertSee('UH Jaringan')->assertSee('Kuis B saja')
+            ->assertSee('Kuis tanpa kelas')->assertSee('Belum ada kelas')->assertSee('1 kuis Anda belum punya kelas tujuan');
         $this->get(route('guru.kuis.show', $quiz))->assertOk()->assertSee('X TKJ 1');
 
         $this->get(route('guru.kuis.edit', $quiz))->assertOk()->assertSee('value="' . $this->kelasA . '" checked', false);

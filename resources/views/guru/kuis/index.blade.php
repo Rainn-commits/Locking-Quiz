@@ -14,6 +14,13 @@
 @endphp
 
 @section('content')
+@if ($tanpaKelas > 0)
+    <div class="alert alert-error" style="margin-bottom:16px">
+        @include('admin.partials.icon', ['name' => 'shield'])
+        <span>{{ $tanpaKelas }} kuis Anda belum punya kelas tujuan, jadi tidak terlihat oleh siswa mana pun.
+        Klik tombol edit pada kuis bertanda <b>Belum ada kelas</b> lalu pilih kelasnya.</span>
+    </div>
+@endif
 <div class="card">
     <form method="GET" class="toolbar">
         @if ($kelas)<input type="hidden" name="kelas_id" value="{{ $kelas->id }}">@endif
