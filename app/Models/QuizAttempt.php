@@ -19,6 +19,7 @@ class QuizAttempt extends Model
         'correct_answers',
         'points_earned',
         'points_total',
+        'violation_offset',
     ];
 
     protected function casts(): array
@@ -32,6 +33,7 @@ class QuizAttempt extends Model
             'correct_answers' => 'integer',
             'points_earned' => 'integer',
             'points_total' => 'integer',
+            'violation_offset' => 'integer',
         ];
     }
 

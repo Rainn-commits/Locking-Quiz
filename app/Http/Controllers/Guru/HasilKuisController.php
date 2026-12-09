@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
+use App\Models\AuditLog;
 use App\Models\Quiz;
+use App\Models\User;
 use App\Services\RekapKuis;
 use App\Services\XlsxSederhana;
 use Illuminate\Http\Request;
@@ -53,6 +55,7 @@ class HasilKuisController extends Controller
                 'total_soal'  => $p->total_soal,
                 'pelanggaran' => $p->pelanggaran,
                 'terkunci'    => $p->terkunci,
+                'buka_kunci_url' => $p->terkunci ? route('guru.kuis.hasil.buka-kunci', [$quiz, $p->user_id]) : null,
             ]),
             'pelanggaran_terbaru' => $rekap->pelanggaran(8)->map(fn ($v) => [
                 'waktu' => $v->waktu?->format('H:i:s'),
@@ -61,6 +64,29 @@ class HasilKuisController extends Controller
                 'jenis' => $v->jenis,
             ]),
         ]);
+    }
+
+    public function bukaKunci(Request $request, Quiz $quiz, User $siswa)
+    {
+        Gate::authorize('view', $quiz);
+
+        abort_unless(
+            $siswa->role === 'siswa' && $quiz->attempts()->where('user_id', $siswa->id)->exists(),
+            404
+        );
+
+        if (! $siswa->is_banned) {
+            return back()->with('success', "{$siswa->name} tidak sedang terkunci.");
+        }
+
+        $siswa->unban();
+        AuditLog::record($request->user(), 'unlock_siswa', 'users', $siswa->id, $request->ip());
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => "{$siswa->name} sudah dibuka kuncinya."]);
+        }
+
+        return back()->with('success', "{$siswa->name} sudah dibuka kuncinya dan bisa melanjutkan ujian.");
     }
 
     public function ekspor(Request $request, Quiz $quiz, string $format)

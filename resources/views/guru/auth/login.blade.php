@@ -50,7 +50,7 @@
 
             <div class="auth-switch">atau</div>
             <a href="{{ route('admin.login') }}" class="btn btn-outline btn-block">
-                @include('admin.partials.icon', ['name' => 'shield']) Login Admin
+                @include('admin.partials.icon', ['name' => 'admin']) Login Admin
             </a>
         </form>
     </div>

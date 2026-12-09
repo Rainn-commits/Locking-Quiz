@@ -66,9 +66,15 @@ class User extends Authenticatable
         $this->update(['is_banned' => true, 'banned_at' => now()]);
     }
 
-    public function unban(): void
+    public function unban(bool $resetJumlah = false): void
     {
-        $this->update(['is_banned' => false, 'banned_at' => null]);
+        $this->update(['is_banned' => false, 'banned_at' => null] + ($resetJumlah ? ['jumlah_pelanggaran' => 0] : []));
+
+        $this->attempts()
+            ->whereNull('submitted_at')
+            ->withCount('violations')
+            ->get()
+            ->each(fn (QuizAttempt $a) => $a->forceFill(['violation_offset' => $a->violations_count])->save());
     }
 
     public function bisaDiresetPassword(): bool

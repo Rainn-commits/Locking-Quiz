@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Guru;
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
 use App\Models\Quiz;
+use App\Models\Subject;
 use App\Services\QuestionCsvParser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,12 +26,19 @@ class KuisController extends Controller
         return view('guru.kuis.index', compact('kuis'));
     }
 
+    public static function daftarMapel(): array
+    {
+        $mapel = Subject::orderBy('name')->pluck('name')->all();
+
+        return $mapel !== [] ? $mapel : self::MAPEL;
+    }
+
     public function create(Request $request)
     {
         $terpilih = array_filter([$request->integer('kelas_id') ?: null]);
 
         return view('guru.kuis.create', [
-            'mapel'        => self::MAPEL,
+            'mapel'        => self::daftarMapel(),
             'daftarKelas'  => $this->daftarKelas(),
             'kelasDipilih' => $terpilih,
         ]);
@@ -40,7 +48,7 @@ class KuisController extends Controller
     {
         $data = $request->validate([
             'title'       => ['required', 'string', 'max:255'],
-            'subject'     => ['required', Rule::in(self::MAPEL)],
+            'subject'     => ['required', Rule::in(self::daftarMapel())],
             'description' => ['nullable', 'string'],
             'kelas_ids'   => ['required', 'array', 'min:1'],
             'kelas_ids.*' => ['integer', 'distinct', 'exists:kelas,id'],
@@ -73,7 +81,7 @@ class KuisController extends Controller
     {
         $this->pastikanMilikGuru($request, $quiz);
 
-        $mapel = collect(self::MAPEL)->push($quiz->subject)->filter()->unique()->values()->all();
+        $mapel = collect(self::daftarMapel())->push($quiz->subject)->filter()->unique()->values()->all();
 
         return view('guru.kuis.edit', [
             'quiz'         => $quiz,
@@ -89,7 +97,7 @@ class KuisController extends Controller
 
         $data = $request->validate([
             'title'       => ['required', 'string', 'max:255'],
-            'subject'     => ['required', Rule::in([...self::MAPEL, $quiz->subject])],
+            'subject'     => ['required', Rule::in([...self::daftarMapel(), $quiz->subject])],
             'description' => ['nullable', 'string'],
             'kelas_ids'   => ['required', 'array', 'min:1'],
             'kelas_ids.*' => ['integer', 'distinct', 'exists:kelas,id'],

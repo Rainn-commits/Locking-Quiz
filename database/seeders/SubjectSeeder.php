@@ -13,9 +13,6 @@ class SubjectSeeder extends Seeder
             'Matematika',
             'Bahasa Indonesia',
             'Bahasa Inggris',
-            'IPA',
-            'IPS',
-            'PPKn',
         ] as $name) {
             Subject::firstOrCreate(['name' => $name]);
         }

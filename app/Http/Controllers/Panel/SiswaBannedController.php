@@ -40,11 +40,7 @@ class SiswaBannedController extends Controller
     {
         abort_unless($siswa->role === 'siswa' && $siswa->is_banned, 404);
 
-        $siswa->update([
-            'is_banned'          => false,
-            'banned_at'          => null,
-            'jumlah_pelanggaran' => 0,
-        ]);
+        $siswa->unban(resetJumlah: true);
 
         AuditLog::record($request->user(), 'unlock_siswa', 'users', $siswa->id, $request->ip());
 
@@ -56,11 +52,7 @@ class SiswaBannedController extends Controller
         $siswa = User::where('role', 'siswa')->where('is_banned', true)->get();
 
         foreach ($siswa as $s) {
-            $s->update([
-                'is_banned'          => false,
-                'banned_at'          => null,
-                'jumlah_pelanggaran' => 0,
-            ]);
+            $s->unban(resetJumlah: true);
             AuditLog::record($request->user(), 'unlock_siswa', 'users', $s->id, $request->ip());
         }
 

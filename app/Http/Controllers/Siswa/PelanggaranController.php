@@ -46,7 +46,7 @@ class PelanggaranController extends Controller
             ]);
             $siswa->increment('jumlah_pelanggaran');
 
-            return $attempt->violations()->count();
+            return $attempt->violations()->count() - (int) $attempt->violation_offset;
         });
 
         if ($jumlah >= $maks) {
@@ -73,7 +73,7 @@ class PelanggaranController extends Controller
             'message'            => 'Akun kamu terkunci karena melanggar aturan ujian. Minta unlock token ke guru/pengawas, lalu masukkan lewat menu Buka Kunci.',
             'terkunci'           => true,
             'attempt_id'         => $attempt->id,
-            'jumlah_pelanggaran' => $attempt->violations()->count(),
+            'jumlah_pelanggaran' => max(0, $attempt->violations()->count() - (int) $attempt->violation_offset),
             'maks_pelanggaran'   => (int) ($attempt->quiz->max_violations ?? Quiz::DEFAULT_MAKS_PELANGGARAN),
         ], 423);
     }

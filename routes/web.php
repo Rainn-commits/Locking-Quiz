@@ -34,6 +34,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('impor-siswa/template', [Panel\ImporSiswaController::class, 'template'])->name('impor-siswa.template');
 
         Route::resource('jurusan', Panel\JurusanController::class)->except('show');
+        Route::resource('mapel', Panel\MapelController::class)->except('show')
+            ->parameters(['mapel' => 'mapel']);
         Route::resource('kelas', Panel\KelasController::class)->except('show')->parameters(['kelas' => 'kelas']);
 
         Route::get('riwayat-kuis', [Panel\RiwayatKuisController::class, 'index'])->name('riwayat-kuis.index');
@@ -79,6 +81,8 @@ Route::prefix('guru')->name('guru.')->group(function () {
 
             Route::get('hasil', [Guru\HasilKuisController::class, 'index'])->name('hasil');
             Route::get('hasil/pantau', [Guru\HasilKuisController::class, 'pantau'])->name('hasil.pantau');
+            Route::post('hasil/buka-kunci/{siswa}', [Guru\HasilKuisController::class, 'bukaKunci'])
+                ->whereNumber('siswa')->name('hasil.buka-kunci');
             Route::get('hasil/ekspor/{format}', [Guru\HasilKuisController::class, 'ekspor'])
                 ->whereIn('format', ['csv', 'xlsx', 'pdf'])->name('hasil.ekspor');
         });

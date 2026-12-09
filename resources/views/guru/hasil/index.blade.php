@@ -52,6 +52,9 @@
     .belum-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 16px 20px; }
     .belum-list > span { padding: 4px 10px; border-radius: 999px; background: var(--latar); border: 1px solid var(--garis); font-size: 12.5px; }
     .bagian { margin-bottom: 18px; }
+    .btn-buka { margin-top: 6px; background: var(--hijau-muda); color: #17734d; }
+    .btn-buka svg { width: 14px; height: 14px; }
+    .siswa-live .btn-buka { width: 100%; justify-content: center; margin-top: 8px; }
 
     @media (max-width: 1100px) { .hasil-stat { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 860px) {
@@ -144,7 +147,14 @@
                         <td>{{ $p->kelas ?? '—' }}</td>
                         <td>
                             <span class="badge {{ $warnaStatus[$p->status] }}">{{ $status[$p->status] }}</span>
-                            @if ($p->terkunci) <span class="badge badge-merah">Terkunci</span> @endif
+                            @if ($p->terkunci)
+                                <span class="badge badge-merah">Terkunci</span>
+                                <form method="POST" action="{{ route('guru.kuis.hasil.buka-kunci', [$kuis, $p->user_id]) }}" class="inline"
+                                      onsubmit="return confirm('Buka kunci {{ addslashes($p->nama) }}? Siswa bisa melanjutkan ujiannya.')">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-buka">@include('admin.partials.icon', ['name' => 'unlock']) Buka kunci</button>
+                                </form>
+                            @endif
                         </td>
                         <td>{{ $jam($p->mulai) }}</td>
                         <td>{{ $jam($p->selesai) }}</td>
@@ -251,6 +261,7 @@
                 <div class="meta">${esc(s.kelas || '—')} · mulai ${esc(s.mulai)} · ${sisa(s.sisa_detik)}</div>
                 <div class="progres"><span style="width:${persen}%"></span></div>
                 <div class="meta">${s.dijawab}/${s.total_soal} soal dijawab</div>
+                ${s.buka_kunci_url ? `<button type="button" class="btn btn-sm btn-buka" data-buka="${esc(s.buka_kunci_url)}" data-nama="${esc(s.nama)}">Buka kunci</button>` : ''}
             </div>`;
         }).join('');
         kosong.hidden = data.mengerjakan.length > 0;
@@ -276,6 +287,22 @@
     }
 
     function mulai() { ambil(); clearInterval(timer); timer = setInterval(ambil, 10000); }
+
+    daftar.addEventListener('click', async function (e) {
+        const btn = e.target.closest('[data-buka]');
+        if (!btn || !confirm('Buka kunci ' + btn.dataset.nama + '? Siswa bisa melanjutkan ujiannya.')) return;
+        btn.disabled = true; btn.textContent = 'Membuka…';
+        try {
+            const res = await fetch(btn.dataset.buka, {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) },
+            });
+            if (!res.ok) throw new Error(res.status);
+            ambil();
+        } catch (err) {
+            btn.disabled = false; btn.textContent = 'Gagal, coba lagi';
+        }
+    });
 
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) { clearInterval(timer); live.classList.add('jeda'); liveTeks.textContent = 'Dijeda'; }

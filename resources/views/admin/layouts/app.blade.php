@@ -48,6 +48,9 @@
                 @include('admin.partials.icon', ['name' => 'layers']) Kelas
             </a>
             <div class="nav-label">Kuis</div>
+            <a href="{{ route('admin.mapel.index') }}" class="{{ request()->routeIs('admin.mapel.*') ? 'active' : '' }}">
+                @include('admin.partials.icon', ['name' => 'image']) Mata Pelajaran
+            </a>
             <a href="{{ route('admin.riwayat-kuis.index') }}" class="{{ request()->routeIs('admin.riwayat-kuis.*') ? 'active' : '' }}">
                 @include('admin.partials.icon', ['name' => 'book']) Riwayat Kuis
             </a>
