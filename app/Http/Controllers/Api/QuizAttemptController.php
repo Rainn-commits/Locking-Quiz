@@ -97,6 +97,7 @@ class QuizAttemptController extends Controller
                 'id' => $question->id,
                 'prompt' => $question->prompt,
                 'image_url' => $question->image_url,
+                'points' => max(1, (int) $question->points),
                 'selected_option_id' => $selected->get($question->id),
                 'options' => $question->options->map(fn ($option): array => [
                     'id' => $option->id,
@@ -227,6 +228,7 @@ class QuizAttemptController extends Controller
             $questions = $attempt->quiz->questions()->with('options')->get();
             $answers = $attempt->answers()->get()->keyBy('question_id');
             $correct = 0;
+            $earned = 0;
 
             foreach ($questions as $question) {
                 $answer = $answers->get($question->id);
@@ -241,16 +243,20 @@ class QuizAttemptController extends Controller
 
                 if ($isCorrect) {
                     $correct++;
+                    $earned += max(1, (int) $question->points);
                 }
             }
 
             $total = $questions->count();
-            $score = $total > 0 ? (int) round($correct / $total * 100) : 0;
+            $maxPoints = $questions->sum(fn (Question $q) => max(1, (int) $q->points));
+            $score = $maxPoints > 0 ? (int) round($earned / $maxPoints * 100) : 0;
 
             $attempt->update([
                 'submitted_at' => now(),
                 'total_questions' => $total,
                 'correct_answers' => $correct,
+                'points_earned' => $earned,
+                'points_total' => $maxPoints,
                 'score' => $score,
                 'is_passed' => $score >= $attempt->quiz->passing_score,
             ]);
@@ -270,6 +276,8 @@ class QuizAttemptController extends Controller
             'passing_score' => $attempt->quiz->passing_score,
             'correct_answers' => $attempt->correct_answers,
             'total_questions' => $attempt->total_questions,
+            'points_earned' => $attempt->points_earned,
+            'points_total' => $attempt->points_total,
             'started_at' => $attempt->started_at,
             'submitted_at' => $attempt->submitted_at,
         ];

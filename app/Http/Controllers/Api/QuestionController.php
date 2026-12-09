@@ -33,6 +33,7 @@ class QuestionController extends Controller
         $question = DB::transaction(function () use ($request, $quiz, $data) {
             $question = $quiz->questions()->create([
                 'prompt' => $data['prompt'],
+                'points' => (int) ($data['points'] ?? 1),
                 'image_path' => $request->hasFile('image')
                     ? $request->file('image')->store('questions', 'public')
                     : null,
@@ -68,6 +69,10 @@ class QuestionController extends Controller
             $question->prompt = $data['prompt'];
         }
 
+        if (array_key_exists('points', $data)) {
+            $question->points = (int) $data['points'];
+        }
+
         if ($request->hasFile('image')) {
             if ($question->image_path) {
                 Storage::disk('public')->delete($question->image_path);
@@ -98,10 +103,6 @@ class QuestionController extends Controller
         return response()->json(['message' => 'Soal berhasil dihapus']);
     }
 
-    /**
-     * Impor soal dari file CSV (kolom: soal,a,b,c,d,e,jawaban).
-     * Kalau ada satu baris saja yang salah, tidak ada soal yang disimpan.
-     */
     public function import(Request $request, Quiz $quiz, QuestionCsvParser $parser): JsonResponse
     {
         Gate::authorize('update', $quiz);
@@ -136,6 +137,7 @@ class QuestionController extends Controller
             return collect($result['questions'])->map(function (array $item) use ($quiz, &$order) {
                 $question = $quiz->questions()->create([
                     'prompt' => $item['prompt'],
+                    'points' => $item['points'] ?? 1,
                     'sort_order' => $order++,
                 ]);
 
@@ -152,8 +154,6 @@ class QuestionController extends Controller
     }
 
     /**
-     * Buat pilihan jawaban baru. Gambar pilihan diambil dari berkas options[i][image] bila ada.
-     *
      * @param  array<int|string, array<string, mixed>>  $options
      */
     private function createOptions(Question $question, array $options, ?Request $request = null): void
@@ -173,9 +173,6 @@ class QuestionController extends Controller
     }
 
     /**
-     * Samakan pilihan soal dengan kiriman: yang punya "id" diperbarui di tempat (gambar lama
-     * dipertahankan kecuali diganti/dibuang), yang tanpa "id" dibuat baru, sisanya dihapus.
-     *
      * @param  array<int|string, array<string, mixed>>  $options
      */
     private function syncOptions(Question $question, array $options, Request $request): void
@@ -222,7 +219,6 @@ class QuestionController extends Controller
             $kept[] = $option->id;
         }
 
-        // Dihapus satu per satu agar file gambarnya ikut terbuang lewat event model.
         $existing->except($kept)->each->delete();
     }
 

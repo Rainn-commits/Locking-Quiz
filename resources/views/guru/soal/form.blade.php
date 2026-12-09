@@ -44,6 +44,15 @@
                 @error('image') <span class="error">{{ $message }}</span> @enderror
             </div>
 
+            <div class="field" style="max-width:220px">
+                <label for="points">Poin Soal</label>
+                <input id="points" name="points" type="number" min="1" max="100" step="1" required
+                       class="input @error('points') is-invalid @enderror"
+                       value="{{ old('points', $soal->points ?? 1) }}">
+                <span class="hint">Soal yang lebih sulit bisa diberi poin lebih besar. Nilai akhir tetap 0–100.</span>
+                @error('points') <span class="error">{{ $message }}</span> @enderror
+            </div>
+
             <div class="field">
                 <label>Pilihan Jawaban</label>
                 <span class="hint">Setiap pilihan boleh berisi teks, gambar, atau keduanya. Isi minimal dua pilihan (maksimal {{ $max }}) dan tandai satu jawaban yang benar. Pilihan tanpa teks dan tanpa gambar diabaikan.</span>

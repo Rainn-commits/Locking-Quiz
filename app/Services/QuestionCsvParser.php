@@ -95,7 +95,15 @@ class QuestionCsvParser
                 continue;
             }
 
-            $questions[] = ['prompt' => $prompt, 'options' => $options];
+            $poin = $data['poin'] ?? ($data['points'] ?? '');
+            if ($poin === '') {
+                $poin = 1;
+            } elseif (! ctype_digit($poin) || (int) $poin < 1 || (int) $poin > 100) {
+                $errors[] = "Soal no. {$nomor}: poin \"{$poin}\" harus angka bulat 1–100.";
+                continue;
+            }
+
+            $questions[] = ['prompt' => $prompt, 'options' => $options, 'points' => (int) $poin];
         }
 
         return ['questions' => $questions, 'errors' => $errors];

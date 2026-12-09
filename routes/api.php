@@ -110,6 +110,7 @@ Route::middleware(['auth:sanctum', 'can:manage-question'])->group(function () {
 
 Route::middleware(['auth:sanctum', 'role:siswa'])->prefix('siswa')->group(function () {
     Route::get('quizzes', [SiswaQuizController::class, 'index']);
+    Route::get('mapel', [SiswaQuizController::class, 'mapel']);
     Route::get('quizzes/{quiz}', [SiswaQuizController::class, 'show']);
 
     Route::post('quizzes/{quiz}/attempts', [QuizAttemptController::class, 'start'])

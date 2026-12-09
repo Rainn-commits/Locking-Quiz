@@ -48,11 +48,17 @@
 
 <div class="card">
     <div class="card-body">
-        <h3 style="margin:0 0 12px">Daftar Soal</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px">
+            <h3 style="margin:0">Daftar Soal</h3>
+            @if ($kuis->questions->isNotEmpty())
+                <span class="badge badge-ungu">Total {{ $kuis->questions->sum(fn ($s) => max(1, (int) $s->points)) }} poin</span>
+            @endif
+        </div>
         @forelse ($kuis->questions as $n => $soal)
             <div style="padding:14px 0;border-top:1px solid var(--garis);display:flex;gap:16px;justify-content:space-between;align-items:flex-start">
                 <div style="min-width:0">
-                    <div><b>{{ $n + 1 }}.</b> {{ $soal->prompt }}</div>
+                    <div><b>{{ $n + 1 }}.</b> {{ $soal->prompt }}
+                        <span class="badge badge-kuning" style="margin-left:6px;white-space:nowrap">{{ max(1, (int) $soal->points) }} poin</span></div>
                     @if ($soal->image_url)
                         <img src="{{ $soal->image_url }}" alt="Gambar soal {{ $n + 1 }}" style="max-width:280px;margin-top:8px;border-radius:8px">
                     @endif

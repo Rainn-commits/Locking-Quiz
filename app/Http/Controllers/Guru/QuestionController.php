@@ -14,7 +14,6 @@ use Illuminate\Validation\ValidationException;
 
 class QuestionController extends Controller
 {
-    /** Jumlah maksimal pilihan jawaban (A–E, sama dengan impor CSV). */
     public const MAX_OPTIONS = 5;
 
     private const PESAN = [
@@ -28,6 +27,8 @@ class QuestionController extends Controller
         'options.*.image.mimes'    => 'Gambar pilihan jawaban harus berformat jpg, jpeg, png, atau webp.',
         'options.*.image.max'      => 'Ukuran gambar pilihan jawaban maksimal 2 MB.',
         'correct.required'         => 'Pilih satu jawaban yang benar.',
+        'points.integer'           => 'Poin soal harus berupa angka bulat.',
+        'points.between'           => 'Poin soal harus antara 1 dan 100.',
     ];
 
     public function create(Quiz $quiz)
@@ -52,6 +53,7 @@ class QuestionController extends Controller
         DB::transaction(function () use ($request, $quiz, $data, $options) {
             $soal = $quiz->questions()->create([
                 'prompt'     => $data['prompt'],
+                'points'     => (int) ($data['points'] ?? 1),
                 'image_path' => $request->hasFile('image')
                     ? $request->file('image')->store('questions', 'public')
                     : null,
@@ -93,6 +95,7 @@ class QuestionController extends Controller
 
         DB::transaction(function () use ($request, $question, $data, $options) {
             $question->prompt = $data['prompt'];
+            $question->points = (int) ($data['points'] ?? $question->points ?? 1);
 
             if ($request->hasFile('image')) {
                 $this->deleteImage($question);
@@ -126,10 +129,6 @@ class QuestionController extends Controller
     }
 
     /**
-     * Validasi form soal. Pilihan dianggap terisi bila punya teks, gambar baru, atau
-     * gambar lama yang dipertahankan; yang kosong dibuang. Sisanya minimal dua dan
-     * tepat satu yang benar.
-     *
      * @return array{0: array<string, mixed>, 1: array<int, array{index: int, id: ?int, text: ?string, is_correct: bool, remove_image: bool}>}
      */
     private function validated(Request $request, ?Question $question): array
@@ -144,6 +143,7 @@ class QuestionController extends Controller
             'options.*.image'        => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'options.*.remove_image' => ['nullable', 'boolean'],
             'correct'                => ['required', 'integer', 'between:0,' . (self::MAX_OPTIONS - 1)],
+            'points'                 => ['nullable', 'integer', 'between:1,100'],
         ], self::PESAN);
 
         $existing = $question ? $question->options()->get()->keyBy('id') : collect();
@@ -182,9 +182,6 @@ class QuestionController extends Controller
     }
 
     /**
-     * Samakan pilihan soal dengan isi form: yang punya id diperbarui di tempat (gambar lama
-     * dipertahankan kecuali diganti/dibuang), yang tanpa id dibuat baru, sisanya dihapus.
-     *
      * @param  array<int, array{index: int, id: ?int, text: ?string, is_correct: bool, remove_image: bool}>  $options
      */
     private function syncOptions(Question $question, array $options, Request $request): void
@@ -222,7 +219,6 @@ class QuestionController extends Controller
             $kept[] = $option->id;
         }
 
-        // Dihapus satu per satu agar file gambarnya ikut terbuang lewat event model.
         $existing->except($kept)->each->delete();
     }
 
@@ -234,9 +230,6 @@ class QuestionController extends Controller
     }
 
     /**
-     * Data tiap slot pilihan untuk form: old() dulu, lalu data soal, lalu kosong.
-     * Gambar pilihan dicari lewat id (bukan posisi) supaya tetap benar setelah validasi gagal.
-     *
      * @return array<int, array{id: ?int, text: ?string, image_url: ?string, remove_image: bool}>
      */
     private function formOptions(?Question $question): array

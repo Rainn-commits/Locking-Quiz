@@ -8,16 +8,13 @@ use Illuminate\Contracts\Validation\Validator;
 class UpdateQuestionRequest extends StoreQuestionRequest
 {
     /**
-     * Saat edit, pilihan yang sudah ada dikirim dengan "id" supaya gambarnya terjaga.
-     * Pilihan tanpa "id" dianggap baru; pilihan lama yang tidak dikirim akan dihapus.
-     * Untuk membuang gambar pilihan lama kirim "remove_image": true.
-     *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
             'prompt' => ['sometimes', 'required', 'string'],
+            'points' => ['sometimes', 'integer', 'between:1,100'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'options' => ['sometimes', 'array', 'min:2'],
             'options.*.id' => ['nullable', 'integer'],
@@ -55,7 +52,6 @@ class UpdateQuestionRequest extends StoreQuestionRequest
             return true;
         }
 
-        // Tanpa teks dan tanpa unggahan baru: sah jika konten lama dipertahankan.
         $existing = isset($option['id']) ? $this->existingOption($option['id']) : null;
 
         if ($existing === null) {

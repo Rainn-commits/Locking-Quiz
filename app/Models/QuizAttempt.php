@@ -17,6 +17,8 @@ class QuizAttempt extends Model
         'is_passed',
         'total_questions',
         'correct_answers',
+        'points_earned',
+        'points_total',
     ];
 
     protected function casts(): array
@@ -28,6 +30,8 @@ class QuizAttempt extends Model
             'is_passed' => 'boolean',
             'total_questions' => 'integer',
             'correct_answers' => 'integer',
+            'points_earned' => 'integer',
+            'points_total' => 'integer',
         ];
     }
 

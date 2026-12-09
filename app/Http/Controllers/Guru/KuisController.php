@@ -27,7 +27,6 @@ class KuisController extends Controller
 
     public function create(Request $request)
     {
-        // Datang dari halaman kelas tertentu: kelas itu langsung tercentang.
         $terpilih = array_filter([$request->integer('kelas_id') ?: null]);
 
         return view('guru.kuis.create', [
@@ -129,9 +128,6 @@ class KuisController extends Controller
         return redirect()->route('guru.kuis.index')->with('success', "Kuis \"{$judul}\" dihapus.");
     }
 
-    /**
-     * Semua kelas, dikelompokkan per tingkat (X, XI, XII) untuk pilihan di form.
-     */
     private function daftarKelas()
     {
         return Kelas::query()
@@ -184,6 +180,7 @@ class KuisController extends Controller
             foreach ($hasil['questions'] as $item) {
                 $soal = $quiz->questions()->create([
                     'prompt'     => $item['prompt'],
+                    'points'     => $item['points'] ?? 1,
                     'sort_order' => $urutan++,
                 ]);
 
@@ -268,9 +265,9 @@ class KuisController extends Controller
 
     public function template()
     {
-        $isi = "soal,a,b,c,d,e,jawaban\n"
-            ."\"Berapa hasil 2 + 2?\",3,4,5,6,,B\n"
-            ."Ibu kota Indonesia adalah...,Bandung,Jakarta,Surabaya,Medan,,B\n";
+        $isi = "soal,a,b,c,d,e,jawaban,poin\n"
+            ."\"Berapa hasil 2 + 2?\",3,4,5,6,,B,1\n"
+            ."Ibu kota Indonesia adalah...,Bandung,Jakarta,Surabaya,Medan,,B,2\n";
 
         return response($isi, 200, [
             'Content-Type'        => 'text/csv; charset=UTF-8',

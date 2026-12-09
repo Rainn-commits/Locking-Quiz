@@ -12,10 +12,9 @@ use Illuminate\Support\Facades\Storage;
 
 class Question extends Model
 {
-    /** @use HasFactory<QuestionFactory> */
     use HasFactory;
 
-    protected $fillable = ['prompt', 'type', 'image_path', 'sort_order', 'points'];
+    protected $fillable = ['prompt', 'image_path', 'sort_order', 'points'];
 
     protected $appends = ['image_url'];
 
@@ -51,8 +50,7 @@ class Question extends Model
     {
         return $this->hasMany(QuizAttemptAnswer::class);
     }
-    public const TYPE_PILIHAN_GANDA = 'pilihan-ganda';
-    public const TYPE_ISIAN = 'isian';
+
     protected $casts = [
         'points' => 'integer',
     ];

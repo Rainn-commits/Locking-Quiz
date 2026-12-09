@@ -13,14 +13,13 @@ class StoreQuestionRequest extends FormRequest
     }
 
     /**
-     * Pilihan jawaban boleh berupa teks, gambar (multipart: options[i][image]), atau keduanya.
-     *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
             'prompt' => ['required', 'string'],
+            'points' => ['sometimes', 'integer', 'between:1,100'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'options' => ['required', 'array', 'min:2'],
             'options.*.text' => ['nullable', 'string', 'max:255'],

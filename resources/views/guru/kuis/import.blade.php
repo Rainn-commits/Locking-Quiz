@@ -129,11 +129,12 @@
         <div class="card-head"><h2>Format CSV</h2></div>
         <div class="card-body format-help">
             <p>Baris pertama berisi judul kolom:</p>
-            <code class="code">soal,a,b,c,d,e,jawaban</code>
+            <code class="code">soal,a,b,c,d,e,jawaban,poin</code>
             <ul>
                 <li><b>soal</b>: teks pertanyaan</li>
                 <li><b>a–e</b>: pilihan jawaban, minimal 2 (boleh dikosongkan)</li>
                 <li><b>jawaban</b>: huruf pilihan yang benar, misalnya <b>B</b></li>
+                <li><b>poin</b> (opsional): bobot soal 1–100. Kalau kolom ini tidak ada atau kosong, soal bernilai 1 poin.</li>
             </ul>
             <p class="muted">CSV dari Excel (pemisah <b>;</b>) juga bisa dipakai. Kalau ada satu baris yang salah, tidak ada soal yang disimpan.</p>
             <a href="{{ route('guru.kuis.template') }}" class="btn btn-navy btn-block">
