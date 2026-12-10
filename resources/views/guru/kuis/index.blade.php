@@ -38,9 +38,12 @@
     @if ($kuis->isEmpty())
         <div class="empty">
             @include('admin.partials.icon', ['name' => 'inbox'])
-            {{ $q !== '' ? 'Tidak ada kuis yang cocok.' : 'Anda belum memiliki kuis.' }}
-            @if ($q === '')
-                <div style="margin-top:12px"><a href="{{ route('guru.kuis.create', array_filter(['kelas_id' => $kelas?->id])) }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Buat Kuis Pertama</a></div>
+            @if ($q !== '')
+                Tidak ada kuis yang cocok.
+            @elseif ($kelas)
+                Belum ada kuis untuk kelas {{ $kelas->nama }}.
+            @else
+                Anda belum memiliki kuis.
             @endif
         </div>
     @else
@@ -61,7 +64,9 @@
                         <td>@include('guru.kuis.partials.label-kelas', ['daftar' => $k->kelas])</td>
                         <td>{{ $k->questions_count }}</td>
                         <td>
-                            {{ $tgl($k->start_at) }}
+                            @if ($k->start_at)
+                                {{ $tgl($k->start_at) }}
+                            @endif
                             @if ($k->duration_minutes)
                                 <span class="sub">{{ $k->duration_minutes }} menit</span>
                             @endif

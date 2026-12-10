@@ -33,15 +33,14 @@
         </nav>
 
         <div class="sidebar-foot">
-            <div class="user-box">
+            <a href="{{ route('guru.akun.password') }}" class="user-box user-link {{ request()->routeIs('guru.akun.*') ? 'active' : '' }}"
+               title="Akun saya (ganti password)">
                 <div class="avatar">{{ mb_strtoupper(mb_substr($guru->name ?? 'G', 0, 1)) }}</div>
-                <div>
+                <div class="user-teks">
                     <b>{{ $guru->name }}</b>
                     <small>{{ $guru->email }}</small>
                 </div>
-            </div>
-            <a href="{{ route('guru.akun.password') }}" class="btn btn-ghost btn-sm" style="margin-bottom:8px">
-                @include('admin.partials.icon', ['name' => 'key']) Ganti Password
+                <span class="user-gear">@include('admin.partials.icon', ['name' => 'gear'])</span>
             </a>
             <form method="POST" action="{{ route('guru.logout') }}">
                 @csrf

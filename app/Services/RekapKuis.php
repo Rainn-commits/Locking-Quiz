@@ -40,7 +40,8 @@ class RekapKuis
             ->whereIn('quiz_attempt_id', $attempts->pluck('id'))
             ->whereNotNull('question_option_id')
             ->groupBy('quiz_attempt_id')
-            ->pluck(DB::raw('count(*)'), 'quiz_attempt_id');
+            ->selectRaw('quiz_attempt_id, count(*) as jumlah')
+            ->pluck('jumlah', 'quiz_attempt_id');
 
         return $attempts
             ->groupBy('user_id')

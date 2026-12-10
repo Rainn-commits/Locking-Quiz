@@ -124,7 +124,7 @@
     <span class="titik"></span>
     <span class="titik kiri"></span>
     <div class="hero-ikon">@include('admin.partials.icon', ['name' => 'teacher'])</div>
-    <span class="tanggal">{{ now()->locale('id')->translatedFormat('l, j F Y') }}</span>
+    <span class="tanggal">{{ now()->translatedFormat('l, j F Y') }}</span>
     <h2>Selamat datang, {{ auth()->user()->name }}</h2>
     <p>Kelas mana yang ingin Anda kelola hari ini?</p>
     <span class="total">@include('admin.partials.icon', ['name' => 'layers']) {{ $kelas->total() }} kelas tersedia</span>

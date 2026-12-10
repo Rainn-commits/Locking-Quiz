@@ -51,7 +51,7 @@
                 <h1>Rekap Nilai: {{ $kuis->title }}</h1>
                 <p>{{ $kuis->subject }}{{ $kelas ? ' · Kelas ' . $kelas->nama : ' · Semua kelas' }} · Guru: {{ $guru->name }}</p>
             </div>
-            <div class="merek">LOCKING QUIZ<small>Dicetak {{ now()->locale('id')->translatedFormat('j F Y, H:i') }}</small></div>
+            <div class="merek">LOCKING QUIZ<small>Dicetak {{ now()->translatedFormat('j F Y, H:i') }}</small></div>
         </div>
 
         <div class="info">

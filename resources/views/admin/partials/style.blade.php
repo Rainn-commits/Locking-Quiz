@@ -77,6 +77,14 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 }
 .user-box b { display: block; color: #fff; font-size: 13px; }
 .user-box small { color: #9aa0d6; font-size: 11px; }
+/* Kotak nama di bawah sidebar bisa diklik untuk membuka halaman Akun Saya */
+.user-link { text-decoration: none !important; padding: 8px; margin: -8px -8px 10px; border-radius: 12px; transition: background .15s ease; }
+.user-link:hover, .user-link.active { background: var(--navy-2); }
+.user-teks { min-width: 0; flex: 1; }
+.user-teks b, .user-teks small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-gear { display: inline-flex; width: 18px; height: 18px; color: #9aa0d6; flex-shrink: 0; transition: transform .3s ease, color .15s ease; }
+.user-gear svg { width: 100%; height: 100%; }
+.user-link:hover .user-gear { color: #fff; transform: rotate(60deg); }
 
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar {

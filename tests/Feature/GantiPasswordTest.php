@@ -33,7 +33,7 @@ class GantiPasswordTest extends TestCase
             $user->createToken('postman');
             $this->actingAs($user, 'web');
 
-            $this->get("/$panel")->assertOk()->assertSee('Ganti Password');
+            $this->get("/$panel")->assertOk()->assertSee('Akun saya')->assertDontSee('btn btn-ghost btn-sm" style="margin-bottom:8px', false);
             $this->get("/$panel/akun/password")->assertOk()->assertSee('Password lama');
 
             $this->put("/$panel/akun/password", ['password_lama' => 'salah', 'password' => 'baru12345', 'password_confirmation' => 'baru12345'])

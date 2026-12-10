@@ -5,11 +5,6 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Data pilihan di layar biodata.
- * Taruh di database/seeders/, lalu panggil dari DatabaseSeeder:
- $this->call(BiodataSeeder::class);
- */
 class BiodataSeeder extends Seeder
 {
     public function run(): void
@@ -27,7 +22,6 @@ class BiodataSeeder extends Seeder
             ['angka' => 12, 'romawi' => 'XII', 'ikon' => 'images/kelas/xii.png'],
         ], ['angka'], ['romawi', 'ikon']);
 
-        // 3 rombel per jurusan per tingkat: X Perbankan 1..3, XI DKV 1..3, dst.
         $rows = [];
         foreach (DB::table('jurusan')->get() as $j) {
             foreach (DB::table('tingkat_kelas')->orderBy('angka')->get() as $t) {

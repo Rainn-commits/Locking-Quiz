@@ -7,7 +7,7 @@
 @section('content')
 @php
     $warnaAksi = function (string $a) {
-        if (str_starts_with($a, 'delete_')) return 'badge-merah';
+        if (str_starts_with($a, 'delete_') || $a === 'auto_ban') return 'badge-merah';
         if (str_contains($a, 'unlock') || $a === 'reset_password') return 'badge-kuning';
         if (str_starts_with($a, 'create_') || $a === 'verify_guru') return 'badge-hijau';
         return 'badge-ungu';
@@ -45,7 +45,7 @@
                     <tr>
                         <th>Tanggal</th>
                         <th>Pengguna</th>
-                        <th>Aksi</th>
+                        <th style="text-align:center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -63,7 +63,7 @@
                                 <span class="muted">Akun sudah dihapus</span>
                             @endif
                         </td>
-                        <td><span class="badge {{ $warnaAksi($l->action) }}">{{ $labelAksi[$l->action] ?? $l->action }}</span></td>
+                        <td style="text-align:center"><span class="badge {{ $warnaAksi($l->action) }}">{{ \App\Http\Controllers\Panel\AuditLogController::label($l->action) }}</span></td>
                     </tr>
                 @endforeach
                 </tbody>
