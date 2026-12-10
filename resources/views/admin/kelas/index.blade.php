@@ -1,8 +1,7 @@
 @extends('admin.layouts.app')
 
 @section('title', 'Kelas')
-@section('heading', 'Kelas (Rombel)')
-@section('subheading', 'Rombongan belajar per jurusan dan tingkat. Nama kelas dibuat otomatis, cth. "X Perbankan 1".')
+@section('heading', 'Kelas')
 
 @section('actions')
     <a href="{{ route('admin.kelas.create', array_filter($filter)) }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Tambah Kelas</a>

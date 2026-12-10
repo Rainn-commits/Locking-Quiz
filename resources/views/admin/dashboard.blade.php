@@ -31,7 +31,7 @@
             <a href="{{ route('admin.banned.index') }}" class="btn btn-sm">Lihat semua</a>
         </div>
         @if ($bannedTerbaru->isEmpty())
-            <div class="empty">@include('admin.partials.icon', ['name' => 'check'])Tidak ada siswa yang diblokir. Aman! 🎉</div>
+            <div class="empty">@include('admin.partials.icon', ['name' => 'check'])Tidak ada siswa yang diblokir. Aman! </div>
         @else
             <div class="table-wrap">
                 <table>

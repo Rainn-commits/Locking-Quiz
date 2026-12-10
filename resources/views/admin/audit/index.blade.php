@@ -18,7 +18,7 @@
 
 <div class="card">
     <form method="GET" class="toolbar">
-        <input type="search" name="q" value="{{ $q }}" class="input grow" placeholder="Cari nama atau email pelaku…">
+        <input type="search" name="q" value="{{ $q }}" class="input grow" placeholder="Cari nama atau email pengguna…">
         <select name="aksi" class="input" style="width:auto">
             <option value="">Semua aksi</option>
             @foreach ($daftarAksi as $val => $label)
@@ -42,7 +42,11 @@
         <div class="table-wrap">
             <table>
                 <thead>
-                <tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Data</th><th>IP</th></tr>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Pengguna</th>
+                        <th>Aksi</th>
+                    </tr>
                 </thead>
                 <tbody>
                 @foreach ($log as $l)
@@ -60,8 +64,6 @@
                             @endif
                         </td>
                         <td><span class="badge {{ $warnaAksi($l->action) }}">{{ $labelAksi[$l->action] ?? $l->action }}</span></td>
-                        <td class="muted">{{ $l->entity }}{{ $l->entity_id ? ' #' . $l->entity_id : '' }}</td>
-                        <td class="muted">{{ $l->ip_address ?? '—' }}</td>
                     </tr>
                 @endforeach
                 </tbody>

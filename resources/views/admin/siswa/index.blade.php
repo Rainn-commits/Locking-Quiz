@@ -23,13 +23,6 @@
             @endforeach
         </select>
 
-        <select name="kelas_id" class="input" style="width:auto">
-            <option value="">Semua rombel</option>
-            @foreach ($kelas as $k)
-                <option value="{{ $k->id }}" @selected($filter['kelas_id'] == $k->id)>{{ $k->nama }}</option>
-            @endforeach
-        </select>
-
         <select name="status" class="input" style="width:auto">
             <option value="">Semua status</option>
             <option value="lengkap" @selected($filter['status'] === 'lengkap')>Biodata lengkap</option>

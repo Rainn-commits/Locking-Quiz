@@ -16,7 +16,7 @@
 
 @section('content')
 <div class="alert alert-info">
-    🔒 Unlock akan membuka blokir dan mereset jumlah pelanggaran siswa menjadi 0, sehingga siswa dapat login dan mengerjakan kuis kembali.
+    Unlock akan membuka blokir dan mereset jumlah pelanggaran siswa menjadi 0, sehingga siswa dapat login dan mengerjakan kuis kembali.
 </div>
 
 <div class="card">
@@ -31,7 +31,7 @@
     @if ($banned->isEmpty())
         <div class="empty">
             @include('admin.partials.icon', ['name' => 'check'])
-            {{ $q !== '' ? 'Tidak ada siswa banned yang cocok.' : 'Tidak ada siswa yang sedang diblokir. 🎉' }}
+            {{ $q !== '' ? 'Tidak ada siswa banned yang cocok.' : 'Tidak ada siswa yang sedang diblokir.' }}
         </div>
     @else
         <div class="table-wrap">
