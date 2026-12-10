@@ -64,7 +64,13 @@
                         <td>@include('guru.kuis.partials.label-kelas', ['daftar' => $k->kelas])</td>
                         <td>{{ $k->questions_count }}</td>
                         <td>
-                            @if ($k->start_at)
+                            @php $jadwal = $kelas ? $k->jadwalUntukKelas($kelas->id) : null; @endphp
+                            @if ($jadwal)
+                                {{-- Dibuka dari halaman kelas: tampilkan jadwal yang berlaku untuk kelas itu --}}
+                                @if ($jadwal['start_at']) {{ $tgl($jadwal['start_at']) }} @endif
+                            @elseif ($k->punyaJadwalPerKelas())
+                                <span class="badge badge-ungu" style="white-space:nowrap" title="Tiap kelas punya jadwal sendiri, lihat di Pengaturan Ujian">Jadwal per kelas</span>
+                            @elseif ($k->start_at)
                                 {{ $tgl($k->start_at) }}
                             @endif
                             @if ($k->duration_minutes)

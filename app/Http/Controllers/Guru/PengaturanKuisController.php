@@ -7,8 +7,10 @@ use App\Models\AuditLog;
 use App\Models\Quiz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PengaturanKuisController extends Controller
 {
@@ -18,7 +20,7 @@ class PengaturanKuisController extends Controller
     {
         Gate::authorize('update', $quiz);
 
-        $quiz->loadCount('questions');
+        $quiz->loadCount('questions')->load('kelas');
 
         return view('guru.kuis.pengaturan', ['kuis' => $quiz]);
     }
@@ -42,6 +44,9 @@ class PengaturanKuisController extends Controller
                                     Rule::unique('quizzes', 'access_code')->ignore($quiz->id)],
             'shuffle_questions' => ['sometimes', 'boolean'],
             'shuffle_options'   => ['sometimes', 'boolean'],
+            'jadwal_kelas'            => ['sometimes', 'array'],
+            'jadwal_kelas.*.start_at' => ['nullable', 'date'],
+            'jadwal_kelas.*.end_at'   => ['nullable', 'date'],
         ], [
             'end_at.after'             => 'Waktu selesai harus setelah waktu mulai.',
             'duration_minutes.between' => 'Durasi harus antara 1 dan 600 menit.',
@@ -51,7 +56,11 @@ class PengaturanKuisController extends Controller
             'kode_akses.required_if'   => 'Isi kode akses, atau pilih "Buat otomatis".',
             'kode_akses.regex'         => 'Kode akses harus 4–10 huruf/angka tanpa spasi.',
             'kode_akses.unique'        => 'Kode akses sudah dipakai kuis lain.',
+            'jadwal_kelas.*.start_at.date' => 'Format waktu mulai kelas tidak valid.',
+            'jadwal_kelas.*.end_at.date'   => 'Format waktu selesai kelas tidak valid.',
         ]);
+
+        $jadwalKelas = $this->jadwalKelasValid($quiz, $data['jadwal_kelas'] ?? []);
 
         $quiz->fill([
             'start_at'          => ! empty($data['start_at']) ? Carbon::parse($data['start_at']) : null,
@@ -69,7 +78,13 @@ class PengaturanKuisController extends Controller
             'otomatis' => $quiz->access_code && ! $request->boolean('ganti_kode') ? $quiz->access_code : $this->kodeBaru(),
         };
 
-        $quiz->save();
+        DB::transaction(function () use ($quiz, $jadwalKelas) {
+            $quiz->save();
+
+            foreach ($jadwalKelas as $kelasId => $jadwal) {
+                $quiz->kelas()->updateExistingPivot($kelasId, $jadwal);
+            }
+        });
         AuditLog::record($request->user(), 'update_pengaturan_kuis', 'quizzes', $quiz->id, $request->ip());
 
         return redirect()->route('guru.kuis.pengaturan', $quiz)->with('success', 'Pengaturan ujian disimpan.');
@@ -111,6 +126,40 @@ class PengaturanKuisController extends Controller
         AuditLog::record($request->user(), 'tutup_kuis', 'quizzes', $quiz->id, $request->ip());
 
         return back()->with('success', 'Kuis ditutup dan kembali menjadi draft. Siswa tidak bisa membukanya lagi.');
+    }
+
+    /**
+     * @param  array<int|string, array{start_at?: ?string, end_at?: ?string}>  $input
+     * @return array<int, array{start_at: ?Carbon, end_at: ?Carbon}>
+     */
+    private function jadwalKelasValid(Quiz $quiz, array $input): array
+    {
+        $kelasKuis = $quiz->kelas()->pluck('kelas.nama', 'kelas.id');
+        $hasil = [];
+        $galat = [];
+
+        foreach ($input as $kelasId => $jadwal) {
+            $kelasId = (int) $kelasId;
+
+            if (! $kelasKuis->has($kelasId)) {
+                continue;
+            }
+
+            $mulai = ! empty($jadwal['start_at']) ? Carbon::parse($jadwal['start_at']) : null;
+            $selesai = ! empty($jadwal['end_at']) ? Carbon::parse($jadwal['end_at']) : null;
+
+            if ($mulai && $selesai && $selesai->lte($mulai)) {
+                $galat["jadwal_kelas.$kelasId.end_at"] = 'Waktu selesai kelas ' . $kelasKuis[$kelasId] . ' harus setelah waktu mulai.';
+            }
+
+            $hasil[$kelasId] = ['start_at' => $mulai, 'end_at' => $selesai];
+        }
+
+        if ($galat) {
+            throw ValidationException::withMessages($galat);
+        }
+
+        return $hasil;
     }
 
     private function kodeBaru(): string

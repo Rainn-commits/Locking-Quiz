@@ -17,7 +17,7 @@ class QuizAttemptController extends Controller
 {
     public function start(Request $request, Quiz $quiz): JsonResponse
     {
-        abort_unless($this->isQuizAvailable($quiz) && $quiz->bolehDiikutiOleh($request->user()), 404);
+        abort_unless($quiz->bisaDikerjakanSekarangOleh($request->user()), 404);
 
         $totalQuestions = $quiz->questions()->count();
 
@@ -183,15 +183,6 @@ class QuizAttemptController extends Controller
     private function ensureOwner(Request $request, QuizAttempt $attempt): void
     {
         abort_unless($attempt->user_id === $request->user()->id, 404);
-    }
-
-    private function isQuizAvailable(Quiz $quiz): bool
-    {
-        $now = Carbon::now();
-
-        return $quiz->status === 'published'
-            && (! $quiz->start_at || Carbon::parse($quiz->start_at)->lte($now))
-            && (! $quiz->end_at || Carbon::parse($quiz->end_at)->gte($now));
     }
 
     private function isExpired(QuizAttempt $attempt): bool

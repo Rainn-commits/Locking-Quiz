@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -90,7 +91,10 @@ class Quiz extends Model
 
     public function kelas(): BelongsToMany
     {
-        return $this->belongsToMany(Kelas::class, 'quiz_kelas')->withTimestamps()->orderBy('kelas.nama');
+        return $this->belongsToMany(Kelas::class, 'quiz_kelas')
+            ->withPivot(['start_at', 'end_at'])
+            ->withTimestamps()
+            ->orderBy('kelas.nama');
     }
 
     public function scopeUntukSiswa(Builder $query, User $siswa): Builder
@@ -104,9 +108,71 @@ class Quiz extends Model
         return $query->whereHas('kelas', fn (Builder $k) => $k->whereKey($kelasId));
     }
 
+    public function scopeDalamJadwalUntukSiswa(Builder $query, User $siswa, ?Carbon $sekarang = null): Builder
+    {
+        $kelasId = self::kelasIdSiswa($siswa);
+        $now = $sekarang ?? Carbon::now();
+
+        if (! $kelasId) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->whereHas('kelas', function (Builder $k) use ($kelasId, $now) {
+            $k->whereKey($kelasId)->where(function (Builder $w) use ($now) {
+                $w->where(function (Builder $khusus) use ($now) {
+                    $khusus->where(fn ($x) => $x->whereNotNull('quiz_kelas.start_at')->orWhereNotNull('quiz_kelas.end_at'))
+                        ->where(fn ($x) => $x->whereNull('quiz_kelas.start_at')->orWhere('quiz_kelas.start_at', '<=', $now))
+                        ->where(fn ($x) => $x->whereNull('quiz_kelas.end_at')->orWhere('quiz_kelas.end_at', '>=', $now));
+                })
+                ->orWhere(function (Builder $umum) use ($now) {
+                    $umum->whereNull('quiz_kelas.start_at')->whereNull('quiz_kelas.end_at')
+                        ->where(fn ($x) => $x->whereNull('quizzes.start_at')->orWhere('quizzes.start_at', '<=', $now))
+                        ->where(fn ($x) => $x->whereNull('quizzes.end_at')->orWhere('quizzes.end_at', '>=', $now));
+                });
+            });
+        });
+    }
+
     public function bolehDiikutiOleh(User $siswa): bool
     {
         return self::query()->whereKey($this->id)->untukSiswa($siswa)->exists();
+    }
+
+    public function bisaDikerjakanSekarangOleh(User $siswa): bool
+    {
+        return $this->status === 'published'
+            && self::query()->whereKey($this->id)->dalamJadwalUntukSiswa($siswa)->exists();
+    }
+
+    /**
+     * @return array{start_at: ?Carbon, end_at: ?Carbon, khusus: bool}
+     */
+    public function jadwalUntukKelas(?int $kelasId): array
+    {
+        $kelas = $kelasId
+            ? ($this->relationLoaded('kelas') ? $this->kelas->firstWhere('id', $kelasId) : $this->kelas()->whereKey($kelasId)->first())
+            : null;
+
+        $pivot = $kelas?->pivot;
+
+        if ($pivot && ($pivot->start_at || $pivot->end_at)) {
+            return [
+                'start_at' => $pivot->start_at ? Carbon::parse($pivot->start_at) : null,
+                'end_at'   => $pivot->end_at ? Carbon::parse($pivot->end_at) : null,
+                'khusus'   => true,
+            ];
+        }
+
+        return [
+            'start_at' => $this->start_at ? Carbon::parse($this->start_at) : null,
+            'end_at'   => $this->end_at ? Carbon::parse($this->end_at) : null,
+            'khusus'   => false,
+        ];
+    }
+
+    public function punyaJadwalPerKelas(): bool
+    {
+        return $this->kelas->contains(fn ($k) => $k->pivot?->start_at || $k->pivot?->end_at);
     }
 
     public static function kelasIdSiswa(User $siswa): ?int

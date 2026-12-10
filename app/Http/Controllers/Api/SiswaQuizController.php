@@ -16,6 +16,8 @@ class SiswaQuizController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $kelasId = Quiz::kelasIdSiswa($request->user());
+
         $quizzes = $this->kuisTersedia($request)
             ->when($request->filled('mapel'), fn (Builder $q) => $q->whereRaw('lower(subject) = lower(?)', [trim((string) $request->query('mapel'))]))
             ->withCount('questions')
@@ -29,7 +31,7 @@ class SiswaQuizController extends Controller
             ->keyBy('quiz_id');
 
         return response()->json([
-            'quizzes' => $quizzes->map(fn (Quiz $quiz): array => array_merge($quiz->toArray(), [
+            'quizzes' => $quizzes->map(fn (Quiz $quiz): array => array_merge($quiz->toArray(), $this->jadwalSiswa($quiz, $kelasId), [
                 'nama_guru'    => $quiz->creator?->name,
                 'last_attempt' => $this->attemptSummary($attempts->get($quiz->id)),
             ]))->values(),
@@ -38,7 +40,7 @@ class SiswaQuizController extends Controller
 
     public function show(Request $request, Quiz $quiz): JsonResponse
     {
-        abort_unless($this->isAvailable($quiz) && $quiz->bolehDiikutiOleh($request->user()), 404);
+        abort_unless($quiz->bisaDikerjakanSekarangOleh($request->user()), 404);
 
         $quiz->loadCount('questions')->load(['kelas:kelas.id,kelas.nama', 'creator:id,name']);
 
@@ -48,7 +50,7 @@ class SiswaQuizController extends Controller
             ->first();
 
         return response()->json([
-            'quiz' => array_merge($quiz->toArray(), [
+            'quiz' => array_merge($quiz->toArray(), $this->jadwalSiswa($quiz, Quiz::kelasIdSiswa($request->user())), [
                 'nama_guru'    => $quiz->creator?->name,
                 'last_attempt' => $this->attemptSummary($attempt),
             ]),
@@ -100,17 +102,20 @@ class SiswaQuizController extends Controller
             ->untukSiswa($request->user())
             ->with(['kelas:kelas.id,kelas.nama', 'creator:id,name'])
             ->where('status', 'published')
-            ->where(fn ($query) => $query->whereNull('start_at')->orWhere('start_at', '<=', $now))
-            ->where(fn ($query) => $query->whereNull('end_at')->orWhere('end_at', '>=', $now));
+            ->dalamJadwalUntukSiswa($request->user(), $now);
     }
 
-    private function isAvailable(Quiz $quiz): bool
+    /**
+     * @return array<string, mixed>
+     */
+    private function jadwalSiswa(Quiz $quiz, ?int $kelasId): array
     {
-        $now = Carbon::now();
+        $jadwal = $quiz->jadwalUntukKelas($kelasId);
 
-        return $quiz->status === 'published'
-            && (! $quiz->start_at || Carbon::parse($quiz->start_at)->lte($now))
-            && (! $quiz->end_at || Carbon::parse($quiz->end_at)->gte($now));
+        return [
+            'start_at' => $jadwal['start_at']?->format('Y-m-d H:i:s'),
+            'end_at'   => $jadwal['end_at']?->format('Y-m-d H:i:s'),
+        ];
     }
 
     /**

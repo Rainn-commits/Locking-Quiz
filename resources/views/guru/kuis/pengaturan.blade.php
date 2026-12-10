@@ -19,8 +19,8 @@
 <style>
     [hidden] { display: none !important; }
     .atur-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
-    .atur-grid .card-head h2 { display: flex; align-items: center; gap: 8px; }
-    .atur-grid .card-head svg { width: 18px; height: 18px; color: var(--ungu-tua); }
+    .atur-grid .card-head h2, .card-jadwal .card-head h2 { display: flex; align-items: center; gap: 8px; }
+    .atur-grid .card-head svg, .card-jadwal .card-head svg { width: 18px; height: 18px; color: var(--ungu-tua); }
     .pilih-kode { display: grid; gap: 8px; }
     .pilih-kode label {
         display: flex; gap: 10px; align-items: flex-start; cursor: pointer;
@@ -40,6 +40,10 @@
     }
     .saklar:last-child { border-bottom: 0; }
     .saklar small { display: block; color: var(--abu); }
+    .jadwal-kelas td { vertical-align: middle; }
+    .jadwal-kelas td:first-child { white-space: nowrap; }
+    .jadwal-kelas .input { min-width: 190px; }
+    .badge-abu { background: #eef0f6; color: var(--abu); }
     .saklar input { width: 40px; height: 22px; accent-color: var(--ungu-tua); flex-shrink: 0; }
     @media (max-width: 960px) { .atur-grid { grid-template-columns: 1fr; } }
 </style>
@@ -50,7 +54,7 @@
 
     <div class="atur-grid">
         <div class="card">
-            <div class="card-head"><h2>@include('admin.partials.icon', ['name' => 'book']) Jadwal & Penilaian</h2></div>
+            <div class="card-head"><h2>@include('admin.partials.icon', ['name' => 'book']) Jadwal Umum & Penilaian</h2></div>
             <div class="card-body">
                 <div class="form-grid">
                     <div class="field">
@@ -66,7 +70,7 @@
                         @error('end_at') <span class="error">{{ $message }}</span> @enderror
                     </div>
                 </div>
-                <p class="muted" style="margin:-6px 0 16px;font-size:12px">Kosongkan jadwal kalau kuis boleh dikerjakan kapan saja selama dipublikasikan.</p>
+                <p class="muted" style="margin:-6px 0 16px;font-size:12px">Berlaku untuk semua kelas, kecuali kelas yang diberi jadwal khusus di bawah. Kosongkan kalau kuis boleh dikerjakan kapan saja selama dipublikasikan.</p>
 
                 <div class="form-grid">
                     <div class="field">
@@ -152,6 +156,53 @@
         </div>
     </div>
 
+    @if ($kuis->kelas->isNotEmpty())
+        <div class="card card-jadwal" style="margin-top:18px">
+            <div class="card-head">
+                <h2>@include('admin.partials.icon', ['name' => 'layers']) Jadwal per Kelas</h2>
+                <span class="muted" style="font-size:12px">Opsional</span>
+            </div>
+            <div class="card-body">
+                <p class="muted" style="margin:0 0 14px;font-size:13px">
+                    Isi kalau tiap kelas ujian di hari atau jam berbeda dengan soal yang sama.
+                    Kelas yang dikosongkan mengikuti <b>Jadwal Umum</b> di atas.
+                </p>
+                <div class="table-wrap">
+                    <table class="jadwal-kelas">
+                        <thead>
+                            <tr><th>Kelas</th><th>Mulai</th><th>Selesai</th><th style="text-align:center">Berlaku</th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach ($kuis->kelas as $k)
+                            @php
+                                $mulai = old("jadwal_kelas.{$k->id}.start_at", $nilaiTgl($k->pivot->start_at));
+                                $selesai = old("jadwal_kelas.{$k->id}.end_at", $nilaiTgl($k->pivot->end_at));
+                                $khusus = $mulai || $selesai;
+                            @endphp
+                            <tr>
+                                <td><b>{{ $k->nama }}</b></td>
+                                <td>
+                                    <input type="datetime-local" name="jadwal_kelas[{{ $k->id }}][start_at]" value="{{ $mulai }}"
+                                           class="input @error("jadwal_kelas.{$k->id}.start_at") is-invalid @enderror" data-jadwal>
+                                    @error("jadwal_kelas.{$k->id}.start_at") <span class="error">{{ $message }}</span> @enderror
+                                </td>
+                                <td>
+                                    <input type="datetime-local" name="jadwal_kelas[{{ $k->id }}][end_at]" value="{{ $selesai }}"
+                                           class="input @error("jadwal_kelas.{$k->id}.end_at") is-invalid @enderror" data-jadwal>
+                                    @error("jadwal_kelas.{$k->id}.end_at") <span class="error">{{ $message }}</span> @enderror
+                                </td>
+                                <td style="text-align:center">
+                                    <span class="badge {{ $khusus ? 'badge-ungu' : 'badge-abu' }}" data-status>{{ $khusus ? 'Jadwal khusus' : 'Ikut jadwal umum' }}</span>
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <div class="form-actions" style="margin-top:18px">
         <button type="submit" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'check']) Simpan Pengaturan</button>
     </div>
@@ -160,6 +211,18 @@
 
 @push('scripts')
 <script>
+    document.querySelectorAll('.jadwal-kelas tbody tr').forEach(function (baris) {
+        var isian = baris.querySelectorAll('[data-jadwal]');
+        var status = baris.querySelector('[data-status]');
+        isian.forEach(function (el) {
+            el.addEventListener('input', function () {
+                var khusus = Array.from(isian).some(function (i) { return i.value; });
+                status.textContent = khusus ? 'Jadwal khusus' : 'Ikut jadwal umum';
+                status.className = 'badge ' + (khusus ? 'badge-ungu' : 'badge-abu');
+            });
+        });
+    });
+
     document.querySelectorAll('input[name="mode_kode"]').forEach(function (r) {
         r.addEventListener('change', function () {
             document.getElementById('isi-kode').hidden = r.value !== 'manual' || !r.checked;
