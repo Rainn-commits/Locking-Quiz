@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\BiodataController;
 use App\Http\Controllers\Api\PengaturanUjianController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\QuizAttemptController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\SiswaQuizController;
 use App\Http\Controllers\Api\SubjectController;
@@ -39,6 +40,13 @@ Route::middleware('throttle:10,1')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::get('/profile', [ProfileController::class, 'show']);
+    Route::put('/profile', [ProfileController::class, 'update']);
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
+        ->middleware('throttle:10,1');
+    Route::post('/profile/foto', [ProfileController::class, 'updateFoto'])
+    ->middleware('throttle:10,1');
 });
 
 Route::prefix('biodata')->where(['id' => '[0-9]+'])->group(function () {

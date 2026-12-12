@@ -18,45 +18,89 @@ class AuthController extends Controller
 {
     public function register(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            // id biodata dari POST /api/biodata (tombol "Mulai"), agar biodata tersambung ke akun ini.
-            'siswa_id' => ['nullable', 'integer'],
+        // $data = $request->validate([
+        //     'name'     => ['required', 'string', 'max:255'],
+        //     'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
+        //     'password' => ['required', 'string', 'min:8', 'confirmed'],
+        //     // id biodata dari POST /api/biodata (tombol "Mulai"), agar biodata tersambung ke akun ini.
+        //     'siswa_id' => ['nullable', 'integer'],
+        // ]);
+
+        // $siswaId = $data['siswa_id'] ?? null;
+        // unset($data['siswa_id']);
+
+        // $user = DB::transaction(function () use ($data, $siswaId) {
+        //     $biodata = null;
+
+        //     if ($siswaId) {
+        //         $biodata = Siswa::query()->lockForUpdate()->find($siswaId);
+
+        //         if (! $biodata) {
+        //             throw ValidationException::withMessages(['siswa_id' => ['Data biodata tidak ditemukan.']]);
+        //         }
+        //         if ($biodata->user_id) {
+        //             throw ValidationException::withMessages(['siswa_id' => ['Biodata ini sudah terhubung dengan akun lain.']]);
+        //         }
+        //     }
+
+        //     $user = User::create($data + ['role' => 'siswa']);
+        //     $biodata?->update(['user_id' => $user->id]);
+
+        //     return $user;
+        // });
+
+        // $token = $user->createToken('mobile')->plainTextToken;
+
+        // return response()->json([
+        //     'message' => 'Registrasi berhasil',
+        //     'user'    => $user->load('siswa.kelas:id,nama'),
+        //     'token'   => $token,
+        // ], 201);
+    // }
+       $data = $request->validate([
+        'biodata_id' => ['required', 'integer', 'exists:siswa,id'],
+        'email'      => ['required', 'email', 'max:255', 'unique:users,email'],
+        'password'   => ['required', 'string', 'min:8', 'confirmed'],
+    ], [
+        'email.unique'       => 'Email ini sudah terdaftar.',
+        'password.min'       => 'Password minimal 8 karakter.',
+        'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        'biodata_id.exists'  => 'Biodata tidak ditemukan. Ulangi onboarding.',
+    ]);
+
+      $user = DB::transaction(function () use ($data) {
+        $siswa = Siswa::whereKey($data['biodata_id'])->lockForUpdate()->firstOrFail();
+
+        if ($siswa->user_id !== null) {
+            throw ValidationException::withMessages([
+                'biodata_id' => ['Biodata ini sudah terhubung ke sebuah akun.'],
+            ]);
+        }
+
+        if (! $siswa->biodata_lengkap) {
+            throw ValidationException::withMessages([
+                'biodata_id' => ['Biodata belum lengkap. Selesaikan onboarding dulu.'],
+            ]);
+        }
+
+        $user = User::create([
+            'name'     => $siswa->nama_lengkap,
+            'email'    => $data['email'],
+            'password' => $data['password'], // di-hash oleh cast 'hashed'
+            'role'     => 'siswa',
         ]);
 
-        $siswaId = $data['siswa_id'] ?? null;
-        unset($data['siswa_id']);
+        $siswa->forceFill(['user_id' => $user->id])->save();
 
-        $user = DB::transaction(function () use ($data, $siswaId) {
-            $biodata = null;
+        return $user;
+    });
 
-            if ($siswaId) {
-                $biodata = Siswa::query()->lockForUpdate()->find($siswaId);
-
-                if (! $biodata) {
-                    throw ValidationException::withMessages(['siswa_id' => ['Data biodata tidak ditemukan.']]);
-                }
-                if ($biodata->user_id) {
-                    throw ValidationException::withMessages(['siswa_id' => ['Biodata ini sudah terhubung dengan akun lain.']]);
-                }
-            }
-
-            $user = User::create($data + ['role' => 'siswa']);
-            $biodata?->update(['user_id' => $user->id]);
-
-            return $user;
-        });
-
-        $token = $user->createToken('mobile')->plainTextToken;
-
-        return response()->json([
-            'message' => 'Registrasi berhasil',
-            'user'    => $user->load('siswa.kelas:id,nama'),
-            'token'   => $token,
-        ], 201);
-    }
+    return response()->json([
+        'message' => 'Registrasi berhasil',
+        'user'    => $this->userPayload($user),
+        'token'   => $user->createToken('mobile')->plainTextToken,
+    ], 201);
+}
 
     public function login(Request $request): JsonResponse
     {
@@ -73,9 +117,21 @@ class AuthController extends Controller
             ]);
         }
 
+            if ($user->role !== 'siswa') {
+            throw ValidationException::withMessages([
+                'email' => ['Akun ini masuk lewat versi web.'],
+            ]);
+        }
+
+        if ($user->is_banned) {
+            throw ValidationException::withMessages([
+                'email' => ['Akun ini diblokir. Hubungi guru atau admin.'],
+            ]);
+        }
+
         return response()->json([
             'message' => 'Login berhasil',
-            'user'    => $user,
+            'user'    => $this->userPayload($user),
             'token'   => $user->createToken('mobile')->plainTextToken,
         ]);
     }
@@ -83,6 +139,15 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json(['user' => $request->user()->load('siswa.kelas:id,nama')]);
+
+        $user = $request->user();
+
+        if ($user->is_banned) {
+            return response()->json(['message' => 'Akun ini diblokir.'], 403);
+        }
+
+        return response()->json(['user' => $this->userPayload($user)]);
+        // return response()->json(['user' => $request->user()]);
     }
 
     public function logout(Request $request): JsonResponse
@@ -236,5 +301,14 @@ class AuthController extends Controller
                 'otp' => ['OTP salah.'],
             ]);
         }
+    }
+
+        private function userPayload(User $user): array
+    {
+        $siswa = DB::table('v_biodata_siswa')
+            ->where('user_id', $user->id)
+            ->first();
+
+        return array_merge($user->toArray(), ['siswa' => $siswa]);
     }
 }

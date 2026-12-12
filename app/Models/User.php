@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -13,6 +14,7 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    protected $appends = ['foto_url']; 
     public const ROLE_BISA_RESET = ['guru', 'siswa'];
 
     protected $fillable = [
@@ -24,6 +26,7 @@ class User extends Authenticatable
         'is_banned',
         'banned_at',
         'jumlah_pelanggaran',
+        'foto',
     ];
 
     protected $hidden = [
@@ -92,10 +95,7 @@ class User extends Authenticatable
         $this->tokens()->delete();
     }
 
-    public function siswa(): HasOne
-    {
-        return $this->hasOne(Siswa::class);
-    }
+    
 
     public function quizzes(): HasMany
     {
@@ -105,5 +105,18 @@ class User extends Authenticatable
     public function attempts(): HasMany
     {
         return $this->hasMany(QuizAttempt::class);
+
+    }
+
+        public function siswa(): HasOne
+    {
+        return $this->hasOne(Siswa::class);
+    }
+
+    protected function fotoUrl(): Attribute
+    {
+        return Attribute::get(
+            fn () => $this->foto ? asset('storage/'.$this->foto) : null
+        );
     }
 }

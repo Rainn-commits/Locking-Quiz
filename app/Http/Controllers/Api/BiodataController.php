@@ -196,6 +196,11 @@ class BiodataController extends Controller
     private function simpan(int $id, array $ubah, string $pesan): JsonResponse
     {
         $siswa = $this->siswa($id);
+        abort_if(
+        $siswa->user_id !== null,
+        403,
+        'Biodata ini sudah terhubung ke akun. Ubah lewat menu profil.'
+    );
         $baru  = array_merge((array) $siswa, $ubah);
 
         $langkah = 0;
@@ -245,7 +250,7 @@ class BiodataController extends Controller
     private function denganIkonUrl(object $row): object
     {
         $row->ikon_url = $row->ikon ? asset($row->ikon) : null;
-
+ 
         return $row;
     }
 }
