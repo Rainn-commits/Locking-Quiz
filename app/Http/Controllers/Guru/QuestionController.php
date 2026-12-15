@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class QuestionController extends Controller
 {
-    public const MAX_OPTIONS = 5;
+    public const MAX_OPTIONS = 4; 
 
     private const PESAN = [
         'prompt.required'          => 'Teks soal wajib diisi.',
@@ -121,7 +121,7 @@ class QuestionController extends Controller
         abort_unless($question->quiz_id === $quiz->id, 404);
 
         $id = $question->id;
-        $question->delete(); // gambar soal dan gambar pilihan ikut terhapus lewat event model
+        $question->delete(); 
 
         AuditLog::record($request->user(), 'delete_soal', 'questions', $id, $request->ip());
 

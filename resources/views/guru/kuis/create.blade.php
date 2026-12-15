@@ -79,7 +79,7 @@
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'check']) Simpan & Lanjut Impor Soal</button>
+                    <button type="submit" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'check']) Simpan & Lanjut Tambah Soal</button>
                 </div>
             </form>
         </div>

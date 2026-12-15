@@ -73,8 +73,9 @@ class KuisController extends Controller
             return $quiz;
         });
 
-        return redirect()->route('guru.kuis.import', $quiz)
-            ->with('success', 'Kuis dibuat. Sekarang impor soalnya dari file CSV.');
+        // Ke halaman kuis (tab Soal): guru bebas memilih Tambah Soal atau Impor CSV.
+        return redirect()->route('guru.kuis.show', $quiz)
+            ->with('success', 'Kuis dibuat. Sekarang tambahkan soalnya: ketik satu per satu atau impor dari file CSV.');
     }
 
     public function edit(Request $request, Quiz $quiz)
@@ -222,9 +223,9 @@ class KuisController extends Controller
 
         $data = $request->validate([
             'prompt'    => ['required', 'string'],
-            'options'   => ['required', 'array', 'size:5'],
+            'options'   => ['required', 'array', 'size:4'],
             'options.*' => ['nullable', 'string', 'max:255'],
-            'correct'   => ['required', 'integer', 'between:0,4'],
+            'correct'   => ['required', 'integer', 'between:0,3'],
         ], [
             'prompt.required'  => 'Teks soal wajib diisi.',
             'options.*.max'    => 'Pilihan jawaban maksimal 255 karakter.',
@@ -271,9 +272,9 @@ class KuisController extends Controller
 
     public function template()
     {
-        $isi = "soal,a,b,c,d,e,jawaban,poin\n"
-            ."\"Berapa hasil 2 + 2?\",3,4,5,6,,B,1\n"
-            ."Ibu kota Indonesia adalah...,Bandung,Jakarta,Surabaya,Medan,,B,2\n";
+        $isi = "soal,a,b,c,d,jawaban,poin\n"
+            ."\"Berapa hasil 2 + 2?\",3,4,5,6,B,1\n"
+            ."Ibu kota Indonesia adalah...,Bandung,Jakarta,Surabaya,Medan,B,2\n";
 
         return response($isi, 200, [
             'Content-Type'        => 'text/csv; charset=UTF-8',

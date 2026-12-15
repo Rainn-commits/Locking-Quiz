@@ -63,12 +63,13 @@ class GuruFiturKuisTest extends TestCase
         $this->post('/guru/kuis', ['title' => 'Tanpa kelas', 'subject' => 'Matematika'])->assertSessionHasErrors('kelas_ids');
         $res = $this->post('/guru/kuis', ['title' => 'UH Bab 1', 'subject' => 'Matematika', 'kelas_ids' => [$kelas]]);
         $quiz = Quiz::where('title', 'UH Bab 1')->firstOrFail();
-        $res->assertRedirect(route('guru.kuis.import', $quiz));
+        $res->assertRedirect(route('guru.kuis.show', $quiz));
+        $this->get(route('guru.kuis.show', $quiz))->assertOk()->assertSee('Tambah Soal')->assertSee('Impor CSV');
 
         $this->get(route('guru.kuis.import', $quiz))->assertOk()->assertSee('Unggah File CSV');
         $this->get(route('guru.kuis.template'))->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
 
-        $csv = UploadedFile::fake()->createWithContent('soal.csv', "soal,a,b,c,d,e,jawaban\n2+2?,3,4,5,6,,B\nIbukota?,Bandung,Jakarta,,,,B\n");
+        $csv = UploadedFile::fake()->createWithContent('soal.csv', "soal,a,b,c,d,jawaban\n2+2?,3,4,5,6,B\nIbukota?,Bandung,Jakarta,,,B\n");
         $this->post(route('guru.kuis.import.store', $quiz), ['file' => $csv])->assertRedirect(route('guru.kuis.import', $quiz));
         $this->assertSame(2, $quiz->questions()->count());
         $this->get(route('guru.kuis.import', $quiz))->assertOk()->assertSee(route('guru.soal.edit', [$quiz, $quiz->questions()->first()]));

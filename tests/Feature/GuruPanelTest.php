@@ -44,7 +44,6 @@ class GuruPanelTest extends TestCase
                 1 => ['text' => '4'],
                 2 => ['text' => ''],
                 3 => ['text' => ''],
-                4 => ['text' => ''],
             ],
             'correct' => 1,
         ], $overrides);
@@ -142,8 +141,7 @@ class GuruPanelTest extends TestCase
                     1 => ['text' => 'Dua'],
                     2 => ['text' => 'Tiga'],
                     3 => ['text' => ''],
-                    4 => ['text' => ''],
-                ],
+                    ],
                 'correct' => 2,
             ]))
             ->assertRedirect(route('guru.kuis.show', $quiz));
@@ -205,7 +203,7 @@ class GuruPanelTest extends TestCase
         $url = route('guru.soal.update', [$quiz, $question]);
 
         $this->actingAs($guru)->put($url, $this->payload([
-            'options' => [0 => ['text' => 'Hanya satu'], 1 => ['text' => ''], 2 => ['text' => ''], 3 => ['text' => ''], 4 => ['text' => '']],
+            'options' => [0 => ['text' => 'Hanya satu'], 1 => ['text' => ''], 2 => ['text' => ''], 3 => ['text' => '']],
             'correct' => 0,
         ]))->assertSessionHasErrors('options');
 

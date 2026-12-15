@@ -37,7 +37,7 @@ class GuruPanelOptionImageTest extends TestCase
     /** @return array<int, array<string, mixed>> */
     private function blank(): array
     {
-        return [2 => ['text' => ''], 3 => ['text' => ''], 4 => ['text' => '']];
+        return [2 => ['text' => ''], 3 => ['text' => '']];
     }
 
     public function test_edit_form_shows_image_inputs_and_current_option_image(): void
@@ -48,7 +48,7 @@ class GuruPanelOptionImageTest extends TestCase
         $this->actingAs($guru)->get(route('guru.soal.edit', [$quiz, $question]))
             ->assertOk()
             ->assertSee('options[0][image]', false)
-            ->assertSee('options[4][image]', false)
+            ->assertSee('options[3][image]', false)
             ->assertSee('options[0][remove_image]', false)
             ->assertSee($path);
     }
@@ -125,7 +125,7 @@ class GuruPanelOptionImageTest extends TestCase
                 0 => ['id' => $a->id, 'text' => '', 'remove_image' => '1'],
                 1 => ['id' => $b->id, 'text' => 'B'],
                 2 => ['id' => $c->id, 'text' => 'C'],
-            ] + [3 => ['text' => ''], 4 => ['text' => '']],
+            ] + [3 => ['text' => '']],
             'correct' => 1,
         ])->assertRedirect();
 

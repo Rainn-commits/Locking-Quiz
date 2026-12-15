@@ -17,7 +17,6 @@ class QuestionManagementTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    /** Disk "public" (palsu selama tes) dengan tipe yang dikenali editor. */
     private function disk(): FilesystemAdapter
     {
         /** @var FilesystemAdapter $disk */
@@ -237,7 +236,7 @@ class QuestionManagementTest extends TestCase
         $quiz = Quiz::factory()->for($guru, 'creator')->create();
         Sanctum::actingAs($guru);
 
-        $csv = "soal,a,b,c,d,e,jawaban\n\"Berapa 2 + 2?\",3,4,5,6,,b\n";
+        $csv = "soal,a,b,c,d,jawaban\n\"Berapa 2 + 2?\",3,4,5,6,b\n";
 
         $this->post("/api/quizzes/{$quiz->id}/questions/import", [
             'file' => UploadedFile::fake()->createWithContent('soal.csv', $csv),
@@ -259,7 +258,7 @@ class QuestionManagementTest extends TestCase
         $quiz = Quiz::factory()->for($guru, 'creator')->create();
         Sanctum::actingAs($guru);
 
-        $csv = "soal,a,b,c,d,e,jawaban\n\"Berapa 2 + 2?\",3,4,5,6,,z\n";
+        $csv = "soal,a,b,c,d,jawaban\n\"Berapa 2 + 2?\",3,4,5,6,z\n";
 
         $this->post("/api/quizzes/{$quiz->id}/questions/import", [
             'file' => UploadedFile::fake()->createWithContent('soal.csv', $csv),

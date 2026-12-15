@@ -1,11 +1,10 @@
 @extends('guru.layouts.app')
 
 @php
-    $huruf = ['A', 'B', 'C', 'D', 'E'];
+    $huruf = ['A', 'B', 'C', 'D'];
     $nomor = $quiz->questions()->where('sort_order', '<', $soal->sort_order)->count() + 1;
 
-    // Isi awal: dari input lama (kalau validasi gagal) atau dari database
-    $opsiAwal = old('options', $soal->options->pluck('option_text')->pad(5, '')->take(5)->all());
+    $opsiAwal = old('options', $soal->options->pluck('option_text')->pad(4, '')->take(4)->all());
     $benarAwal = (int) old('correct', $soal->options->search(fn ($o) => $o->is_correct));
 @endphp
 

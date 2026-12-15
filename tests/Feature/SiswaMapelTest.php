@@ -48,7 +48,7 @@ class SiswaMapelTest extends TestCase
         $semua = $this->getJson('/api/siswa/quizzes')->assertOk()->json('quizzes');
         $this->assertCount(2, $semua);
         $this->assertSame('Bu Margareta', $semua[0]['nama_guru']);
-        $this->assertSame(['id', 'name'], array_keys($semua[0]['creator']));
+        $this->assertEqualsCanonicalizing(['id', 'name', 'foto_url'], array_keys($semua[0]['creator']));
 
         $this->getJson('/api/siswa/quizzes?mapel=matematika')->assertOk()
             ->assertJsonCount(1, 'quizzes')->assertJsonPath('quizzes.0.id', $mtk->id);

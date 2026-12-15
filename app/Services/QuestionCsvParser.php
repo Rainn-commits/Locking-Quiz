@@ -6,7 +6,7 @@ use InvalidArgumentException;
 
 class QuestionCsvParser
 {
-    private const OPTION_KEYS = ['a', 'b', 'c', 'd', 'e'];
+    private const OPTION_KEYS = ['a', 'b', 'c', 'd'];
 
     /**
      * @return array{questions: array<int, array{prompt: string, options: array<int, array{text: string, is_correct: bool}>}>, errors: array<int, string>}
@@ -28,7 +28,7 @@ class QuestionCsvParser
     public function parseString(string $content): array
     {
         $content = $this->toUtf8($content);
-        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content); // buang BOM dari Excel
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content); 
         $content = str_replace(["\r\n", "\r"], "\n", $content);
 
         $lines = $this->readRows($content, $this->detectDelimiter($content));
@@ -67,6 +67,11 @@ class QuestionCsvParser
 
             if ($prompt === '') {
                 $errors[] = "Soal no. {$nomor}: kolom soal kosong.";
+                continue;
+            }
+
+            if (trim((string) ($data['e'] ?? '')) !== '') {
+                $errors[] = "Soal no. {$nomor}: pilihan E tidak didukung, gunakan pilihan A sampai D saja.";
                 continue;
             }
 
@@ -111,7 +116,7 @@ class QuestionCsvParser
 
     private const ALIAS_KOLOM = [
         'pertanyaan' => 'soal', 'soal_pertanyaan' => 'soal', 'question' => 'soal',
-        'opsi_a' => 'a', 'opsi_b' => 'b', 'opsi_c' => 'c', 'opsi_d' => 'd', 'opsi_e' => 'e',
+        'opsi_a' => 'a', 'opsi_b' => 'b', 'opsi_c' => 'c', 'opsi_d' => 'd', 'opsi_e' => 'e', // e hanya untuk mendeteksi CSV lama
         'pilihan_a' => 'a', 'pilihan_b' => 'b', 'pilihan_c' => 'c', 'pilihan_d' => 'd', 'pilihan_e' => 'e',
         'jawaban_benar' => 'jawaban', 'kunci' => 'jawaban', 'kunci_jawaban' => 'jawaban', 'answer' => 'jawaban',
         'points' => 'poin', 'bobot' => 'poin', 'skor' => 'poin',

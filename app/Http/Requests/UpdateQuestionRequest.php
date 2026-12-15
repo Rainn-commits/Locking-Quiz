@@ -16,7 +16,7 @@ class UpdateQuestionRequest extends StoreQuestionRequest
             'prompt' => ['sometimes', 'required', 'string'],
             'points' => ['sometimes', 'integer', 'between:1,100'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'options' => ['sometimes', 'array', 'min:2'],
+            'options' => ['sometimes', 'array', 'min:2', 'max:4'],
             'options.*.id' => ['nullable', 'integer'],
             'options.*.text' => ['nullable', 'string', 'max:255'],
             'options.*.image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],

@@ -149,7 +149,7 @@
                     <input type="checkbox" name="shuffle_questions" value="1" @checked(old('shuffle_questions', $kuis->shuffle_questions))>
                 </label>
                 <label class="saklar">
-                    <span><b>Acak pilihan jawaban</b><small>Urutan A–E diacak untuk setiap siswa.</small></span>
+                    <span><b>Acak pilihan jawaban</b><small>Urutan A–D diacak untuk setiap siswa.</small></span>
                     <input type="checkbox" name="shuffle_options" value="1" @checked(old('shuffle_options', $kuis->shuffle_options))>
                 </label>
             </div>

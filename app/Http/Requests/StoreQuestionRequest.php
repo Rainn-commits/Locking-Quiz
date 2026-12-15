@@ -21,7 +21,7 @@ class StoreQuestionRequest extends FormRequest
             'prompt' => ['required', 'string'],
             'points' => ['sometimes', 'integer', 'between:1,100'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'options' => ['required', 'array', 'min:2'],
+            'options' => ['required', 'array', 'min:2', 'max:4'],
             'options.*.text' => ['nullable', 'string', 'max:255'],
             'options.*.image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'options.*.is_correct' => ['required', 'boolean'],

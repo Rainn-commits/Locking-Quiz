@@ -129,14 +129,14 @@
         <div class="card-head"><h2>Format CSV</h2></div>
         <div class="card-body format-help">
             <p>Baris pertama berisi judul kolom:</p>
-            <code class="code">soal,a,b,c,d,e,jawaban,poin</code>
+            <code class="code">soal,a,b,c,d,jawaban,poin</code>
             <ul>
                 <li><b>soal</b>: teks pertanyaan</li>
-                <li><b>a–e</b>: pilihan jawaban, minimal 2 (boleh dikosongkan)</li>
+                <li><b>a–d</b>: pilihan jawaban, minimal 2 (boleh dikosongkan)</li>
                 <li><b>jawaban</b>: huruf pilihan yang benar, misalnya <b>B</b></li>
                 <li><b>poin</b> (opsional): bobot soal 1–100. Kalau kolom ini tidak ada atau kosong, soal bernilai 1 poin.</li>
             </ul>
-            <p class="muted">Judul kolom lain juga diterima: <b>Pertanyaan</b>, <b>Opsi_A</b>–<b>Opsi_E</b>, <b>Jawaban_Benar</b>. Kolom tambahan seperti Pembahasan atau No_Soal diabaikan.</p>
+            <p class="muted">Judul kolom lain juga diterima: <b>Pertanyaan</b>, <b>Opsi_A</b>–<b>Opsi_D</b>, <b>Jawaban_Benar</b>. Kolom tambahan seperti Pembahasan atau No_Soal diabaikan.</p>
             <p class="muted">CSV dari Excel (pemisah <b>;</b>) juga bisa dipakai. Kalau ada satu baris yang salah, tidak ada soal yang disimpan.</p>
             <a href="{{ route('guru.kuis.template') }}" class="btn btn-navy btn-block">
                 @include('admin.partials.icon', ['name' => 'download']) Unduh Template CSV
@@ -255,7 +255,7 @@
                 return alias[n] || n;
             });
             const col = n => header.indexOf(n);
-            const huruf = ['a', 'b', 'c', 'd', 'e'];
+            const huruf = ['a', 'b', 'c', 'd'];
 
             if (col('soal') < 0 || col('jawaban') < 0) {
                 body.innerHTML = '<tr><td colspan="4" class="error">Header harus berisi kolom "soal" dan "jawaban".</td></tr>';
@@ -268,7 +268,8 @@
             body.innerHTML = rows.map((r, i) => {
                 const jawab = (r[col('jawaban')] || '').trim().toLowerCase();
                 const opsi = huruf.filter(h => col(h) >= 0 && (r[col(h)] || '').trim() !== '');
-                const ok = (r[col('soal')] || '').trim() !== '' && opsi.length >= 2 && opsi.includes(jawab);
+                const adaE = col('e') >= 0 && (r[col('e')] || '').trim() !== '';
+                const ok = (r[col('soal')] || '').trim() !== '' && opsi.length >= 2 && opsi.includes(jawab) && !adaE;
                 if (!ok) salah++;
                 const chips = opsi.map(h =>
                     `<span class="opsi ${h === jawab ? 'benar' : ''}"><b>${h.toUpperCase()}</b> ${esc(r[col(h)].trim())}</span>`
