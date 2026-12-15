@@ -117,10 +117,11 @@
         background: var(--aksen-muda); color: var(--aksen);
         transition: background .2s ease, color .2s ease;
     }
-    .kelas-card .buka:hover { text-decoration: none; }
     .kelas-card .buka span { transition: transform .2s ease; }
-    .kelas-card:hover .buka { background: var(--aksen); color: #fff; }
-    .kelas-card:hover .buka span { transform: translateX(3px); }
+    .kelas-card .buka:hover { background: var(--aksen); color: #fff; text-decoration: none; }
+    .kelas-card .buka:hover span { transform: translateX(3px); }
+    .kelas-card .kaki .btn { transition: background .2s ease, color .2s ease; }
+    .kelas-card .kaki .btn:hover { background: var(--ungu-tua); color: #fff; filter: none; }
     .kelas-card.ungu  { --aksen: var(--ungu-tua);  --aksen-2: var(--ungu);  --aksen-muda: var(--ungu-muda); }
     .kelas-card.koral { --aksen: var(--koral-tua); --aksen-2: var(--koral); --aksen-muda: #ffece8; }
     .kelas-card.navy  { --aksen: var(--navy);      --aksen-2: var(--navy-2); --aksen-muda: #e8eaf5; }
