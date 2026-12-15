@@ -117,6 +117,7 @@
         background: var(--aksen-muda); color: var(--aksen);
         transition: background .2s ease, color .2s ease;
     }
+    .kelas-card .buka:hover { text-decoration: none; }
     .kelas-card .buka span { transition: transform .2s ease; }
     .kelas-card:hover .buka { background: var(--aksen); color: #fff; }
     .kelas-card:hover .buka span { transform: translateX(3px); }
