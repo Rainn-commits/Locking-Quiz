@@ -9,6 +9,7 @@ use App\Models\Jurusan;
 use App\Models\Kelas;
 use App\Models\TingkatKelas;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class KelasController extends Controller
 {
@@ -42,7 +43,13 @@ class KelasController extends Controller
 
     public function store(KelasRequest $request)
     {
-        $kelas = Kelas::simpan($request->validated());
+        $data = $request->validated();
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('kelas', 'public');
+        }
+        unset($data['image'], $data['hapus_gambar']);
+
+        $kelas = Kelas::simpan($data);
 
         AuditLog::record($request->user(), 'create_kelas', 'kelas', $kelas->id, $request->ip());
 
@@ -64,6 +71,18 @@ class KelasController extends Controller
         if ($alasan = $kelas->alasanTidakBisaPindah((int) $data['jurusan_id'], (int) $data['tingkat_id'])) {
             return back()->withInput()->with('error', $alasan);
         }
+
+        $hapusGambar = $request->boolean('hapus_gambar');
+        if ($request->hasFile('image')) {
+            if ($kelas->image_path) {
+                Storage::disk('public')->delete($kelas->image_path);
+            }
+            $data['image_path'] = $request->file('image')->store('kelas', 'public');
+        } elseif ($hapusGambar && $kelas->image_path) {
+            Storage::disk('public')->delete($kelas->image_path);
+            $data['image_path'] = null;
+        }
+        unset($data['image'], $data['hapus_gambar']);
 
         Kelas::simpan($data, $kelas);
 

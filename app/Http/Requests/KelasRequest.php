@@ -26,6 +26,8 @@ class KelasRequest extends FormRequest
                     ->where('tingkat_id', (int) $this->tingkat_id)
                     ->ignore($id),
             ],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'hapus_gambar' => ['nullable', 'boolean'],
         ];
     }
 
@@ -40,6 +42,9 @@ class KelasRequest extends FormRequest
             'nomor.integer'       => 'Nomor rombel harus berupa angka.',
             'nomor.between'       => 'Nomor rombel harus antara 1 dan 99.',
             'nomor.unique'        => 'Kelas dengan jurusan, tingkat, dan nomor ini sudah ada.',
+            'image.image'         => 'File harus berupa gambar.',
+            'image.mimes'         => 'Gambar harus berformat jpg, jpeg, png, atau webp.',
+            'image.max'           => 'Ukuran gambar maksimal 2 MB.',
         ];
     }
 }

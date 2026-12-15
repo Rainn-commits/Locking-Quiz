@@ -42,7 +42,14 @@
                 @foreach ($kelas as $i => $k)
                     <tr>
                         <td class="muted">{{ $kelas->firstItem() + $i }}</td>
-                        <td><b>{{ $k->nama }}</b></td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:10px">
+                                @if ($k->image_url)
+                                    <img src="{{ $k->image_url }}" alt="{{ $k->nama }}" style="width:44px;height:32px;object-fit:cover;border-radius:6px;border:1px solid var(--garis)">
+                                @endif
+                                <b>{{ $k->nama }}</b>
+                            </div>
+                        </td>
                         <td>{{ $k->tingkat?->romawi }}</td>
                         <td>{{ $k->jurusan?->nama }}</td>
                         <td>{{ $k->nomor }}</td>

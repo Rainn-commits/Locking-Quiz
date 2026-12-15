@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+
 
 class Kelas extends Model
 {
@@ -18,7 +21,9 @@ class Kelas extends Model
         'tingkat_id',
         'nomor',
         'nama',
+        'image_path',
     ];
+    protected $appends = ['image_url'];
 
     protected function casts(): array
     {
@@ -106,5 +111,17 @@ class Kelas extends Model
         }
 
         return static::create($data);
+    }
+    protected static function booted(): void
+    {
+        static::deleting(function (self $kelas): void {
+            if ($kelas->image_path) {
+                Storage::disk('public')->delete($kelas->image_path);
+            }
+        });
+    }
+    protected function imageUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->image_path ? Storage::url($this->image_path) : null);
     }
 }

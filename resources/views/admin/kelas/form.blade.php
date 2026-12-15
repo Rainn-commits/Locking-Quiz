@@ -1,4 +1,4 @@
-@extends('admin.layouts.app')
+﻿@extends('admin.layouts.app')
 
 @php
     $edit = $kelas->exists;
@@ -22,7 +22,7 @@
 
 <div class="card" style="max-width:760px">
     <div class="card-body">
-        <form method="POST" action="{{ $edit ? route('admin.kelas.update', $kelas) : route('admin.kelas.store') }}" novalidate>
+        <form method="POST" action="{{ $edit ? route('admin.kelas.update', $kelas) : route('admin.kelas.store') }}" enctype="multipart/form-data" novalidate>
             @csrf
             @if ($edit) @method('PUT') @endif
 
@@ -60,8 +60,24 @@
                 <input id="nomor" name="nomor" type="number" min="1" max="99"
                        class="input @error('nomor') is-invalid @enderror"
                        value="{{ old('nomor', $kelas->nomor) }}" placeholder="cth. 1" required>
-                <span class="hint">Angka 1–99, cth. 1 untuk "X Perbankan 1".</span>
+                <span class="hint">Angka 1-99, cth. 1 untuk "X Perbankan 1".</span>
                 @error('nomor') <span class="error">{{ $message }}</span> @enderror
+            </div>
+
+            <div class="field" style="max-width:420px">
+                <label for="image">Gambar Kelas</label>
+                @if ($edit && $kelas->image_url)
+                    <div style="margin-bottom:8px">
+                        <img src="{{ $kelas->image_url }}" alt="Gambar {{ $kelas->nama }}" style="width:160px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--garis)">
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px">
+                        <input type="checkbox" name="hapus_gambar" value="1" @checked(old('hapus_gambar'))> Hapus gambar
+                    </label>
+                @endif
+                <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp"
+                       class="input @error('image') is-invalid @enderror">
+                <span class="hint">Opsional. JPG/PNG/WEBP, maks 2 MB.</span>
+                @error('image') <span class="error">{{ $message }}</span> @enderror
             </div>
 
             <div class="form-actions">

@@ -4,6 +4,10 @@
 @section('heading', 'Pilih Kelas')
 @section('subheading', 'Pilih kelas terlebih dahulu, lalu lanjut ke daftar kuis Anda.')
 
+@section('actions')
+    <a href="{{ route('guru.kelas.create') }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Tambah Kelas</a>
+@endsection
+
 
 @section('content')
 @php
@@ -154,7 +158,12 @@
     @if ($kelas->isEmpty())
         <div class="empty">
             @include('admin.partials.icon', ['name' => 'inbox'])
-            {{ $adaFilter ? 'Tidak ada kelas yang cocok.' : 'Belum ada kelas. Hubungi admin untuk menambahkan kelas.' }}
+            @if ($adaFilter)
+                Tidak ada kelas yang cocok.
+            @else
+                Belum ada kelas.
+                <div style="margin-top:12px"><a href="{{ route('guru.kelas.create') }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Tambah Kelas</a></div>
+            @endif
         </div>
     @else
         <div class="card-body">
@@ -162,7 +171,7 @@
                 @foreach ($kelas as $k)
                     <a href="{{ route('guru.kuis.index', ['kelas_id' => $k->id]) }}"
                        class="kelas-card {{ $warna[($k->jurusan_id ?? 0) % count($warna)] }}">
-                        <div class="kepala">
+                        <div class="kepala" @if ($k->image_url) style="background-image:url('{{ $k->image_url }}');background-size:cover;background-position:center" @endif>
                             @if ($k->tingkat)
                                 <span class="tingkat">Kelas {{ $k->tingkat->romawi }}</span>
                             @endif

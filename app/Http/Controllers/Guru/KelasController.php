@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\KelasRequest;
+use App\Models\AuditLog;
 use App\Models\Jurusan;
 use App\Models\Kelas;
 use App\Models\TingkatKelas;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
-/**
- * Halaman kelas guru: tampil setelah login, sebelum daftar kuis.
- */
 class KelasController extends Controller
 {
     public function index(Request $request)
@@ -36,5 +36,29 @@ class KelasController extends Controller
             'daftarJurusan' => Jurusan::orderBy('nama')->get(['id', 'nama']),
             'daftarTingkat' => TingkatKelas::orderBy('angka')->get(['id', 'romawi']),
         ]);
+    }
+
+    public function create()
+    {
+        return view('guru.kelas.create', [
+            'daftarJurusan' => Jurusan::orderBy('nama')->get(),
+            'daftarTingkat' => TingkatKelas::orderBy('id')->get(),
+            'kelas' => new Kelas(),
+        ]);
+    }
+
+    public function store(KelasRequest $request)
+    {
+        $data = $request->validated();
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('kelas', 'public');
+        }
+        unset($data['image'], $data['hapus_gambar']);
+
+        $kelas = Kelas::simpan($data);
+
+        AuditLog::record($request->user(), 'create_kelas', 'kelas', $kelas->id, $request->ip());
+
+        return redirect()->route('guru.dashboard')->with('success', "Kelas \"{$kelas->nama}\" ditambahkan.");
     }
 }
