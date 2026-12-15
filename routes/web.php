@@ -37,8 +37,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('impor-siswa/template', [Panel\ImporSiswaController::class, 'template'])->name('impor-siswa.template');
 
         Route::resource('jurusan', Panel\JurusanController::class)->except('show');
-        Route::resource('mapel', Panel\MapelController::class)->except('show')
-            ->parameters(['mapel' => 'mapel']);
         Route::resource('kelas', Panel\KelasController::class)->except('show')->parameters(['kelas' => 'kelas']);
 
         Route::get('riwayat-kuis', [Panel\RiwayatKuisController::class, 'index'])->name('riwayat-kuis.index');
