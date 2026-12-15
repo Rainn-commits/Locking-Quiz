@@ -53,7 +53,7 @@
 .opsi svg { width: 14px; height: 14px; }
 
 .format-help p { margin: 0 0 10px; }
-.format-help ul { margin: 12px 0; padding-left: 18px; line-height: 1.8; }
+.format-help ul, .format-help ol { margin: 12px 0; padding-left: 18px; line-height: 1.8; }
 .code {
     display: block; padding: 10px 12px; border-radius: 10px;
     background: var(--navy); color: #e4e7ff; font-size: 13px; overflow-x: auto;
@@ -128,16 +128,20 @@
     <div class="card">
         <div class="card-head"><h2>Format CSV</h2></div>
         <div class="card-body format-help">
-            <p>Baris pertama berisi judul kolom:</p>
-            <code class="code">soal,a,b,c,d,jawaban,poin</code>
+            <ol class="langkah">
+                <li>Klik <b>Unduh Template CSV</b> di bawah, lalu buka di Excel atau Google Sheets.</li>
+                <li>Template berisi 3 baris <b>contoh</b>. Ganti dengan soalmu sendiri, satu soal per baris. Hapus baris contoh yang tidak dipakai.</li>
+                <li>Simpan sebagai <b>CSV</b>, lalu unggah di sebelah kiri.</li>
+            </ol>
+            <p>Isi tiap kolom:</p>
             <ul>
-                <li><b>soal</b>: teks pertanyaan</li>
-                <li><b>a–d</b>: pilihan jawaban, minimal 2 (boleh dikosongkan)</li>
-                <li><b>jawaban</b>: huruf pilihan yang benar, misalnya <b>B</b></li>
-                <li><b>poin</b> (opsional): bobot soal 1–100. Kalau kolom ini tidak ada atau kosong, soal bernilai 1 poin.</li>
+                <li><b>Soal</b>: teks pertanyaan.</li>
+                <li><b>Pilihan A sampai D</b>: isi minimal 2 pilihan, sisanya boleh dikosongkan.</li>
+                <li><b>Jawaban Benar</b>: cukup satu huruf, misalnya <b>B</b>. Huruf itu harus pilihan yang terisi.</li>
+                <li><b>Poin</b> (boleh dikosongkan): bobot soal 1–100. Kalau kosong, soal bernilai 1 poin.</li>
             </ul>
-            <p class="muted">Judul kolom lain juga diterima: <b>Pertanyaan</b>, <b>Opsi_A</b>–<b>Opsi_D</b>, <b>Jawaban_Benar</b>. Kolom tambahan seperti Pembahasan atau No_Soal diabaikan.</p>
-            <p class="muted">CSV dari Excel (pemisah <b>;</b>) juga bisa dipakai. Kalau ada satu baris yang salah, tidak ada soal yang disimpan.</p>
+            <p class="muted">Kalau satu baris salah, tidak ada soal yang disimpan, dan kamu akan diberi tahu baris mana yang bermasalah. Kolom lain seperti Pembahasan diabaikan.</p>
+            <p class="muted">Judul kolom lama (<b>soal,a,b,c,d,jawaban,poin</b>) dan CSV dengan pemisah koma atau titik koma tetap diterima.</p>
             <a href="{{ route('guru.kuis.template') }}" class="btn btn-navy btn-block">
                 @include('admin.partials.icon', ['name' => 'download']) Unduh Template CSV
             </a>

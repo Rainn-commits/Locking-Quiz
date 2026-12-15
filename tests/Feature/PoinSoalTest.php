@@ -107,7 +107,7 @@ class PoinSoalTest extends TestCase
         $this->assertSame([4, 2], $quiz->questions()->orderBy('sort_order')->pluck('points')->all());
 
         $this->get(route('guru.kuis.template'))->assertOk();
-        $this->assertStringContainsString('jawaban,poin', $this->get(route('guru.kuis.template'))->getContent());
+        $this->assertStringContainsString('Jawaban Benar', $this->get(route('guru.kuis.template'))->getContent());
     }
 
     public function test_api_guru_bisa_mengatur_poin(): void

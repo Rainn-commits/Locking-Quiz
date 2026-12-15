@@ -267,9 +267,17 @@ class KuisController extends Controller
 
     public function template()
     {
-        $isi = "soal,a,b,c,d,jawaban,poin\n"
-            ."\"Berapa hasil 2 + 2?\",3,4,5,6,B,1\n"
-            ."Ibu kota Indonesia adalah...,Bandung,Jakarta,Surabaya,Medan,B,2\n";
+        $baris = [
+            ['Soal', 'Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D', 'Jawaban Benar', 'Poin'],
+            ['Contoh 1: Berapa hasil 2 + 2?', '3', '4', '5', '6', 'B', '1'],
+            ['Contoh 2: Ibu kota Indonesia adalah...', 'Bandung', 'Surabaya', 'Jakarta', 'Medan', 'C', '2'],
+            ['Contoh 3: Planet terdekat dari Matahari adalah...', 'Merkurius', 'Venus', 'Bumi', 'Mars', 'A', ''],
+        ];
+
+        $isi = "\xEF\xBB\xBF";
+        foreach ($baris as $kolom) {
+            $isi .= implode(';', array_map(fn ($k) => '"'.str_replace('"', '""', $k).'"', $kolom))."\r\n";
+        }
 
         return response($isi, 200, [
             'Content-Type'        => 'text/csv; charset=UTF-8',

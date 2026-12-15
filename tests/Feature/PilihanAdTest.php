@@ -47,10 +47,11 @@ class PilihanAdTest extends TestCase
 
         $this->actingAs($guru, 'web');
         $template = $this->get(route('guru.kuis.template'))->assertOk()->getContent();
-        $this->assertStringStartsWith("soal,a,b,c,d,jawaban,poin\n", $template);
+        $this->assertStringContainsString('"Soal";"Pilihan A";"Pilihan B";"Pilihan C";"Pilihan D";"Jawaban Benar";"Poin"', $template);
+        $this->assertStringNotContainsString('Pilihan E', $template);
 
         $this->get(route('guru.kuis.import', $quiz))->assertOk()
-            ->assertSee('soal,a,b,c,d,jawaban,poin')->assertSee('a–d')->assertDontSee('a–e');
+            ->assertSee('Pilihan A')->assertSee('A sampai D')->assertDontSee('a–e');
     }
 
     public function test_form_soal_manual_hanya_empat_pilihan_dan_menolak_lima(): void
@@ -71,5 +72,18 @@ class PilihanAdTest extends TestCase
         $this->post(route('guru.soal.store', $quiz), ['prompt' => 'Soal?', 'options' => array_slice($lima, 0, 4), 'correct' => 3])
             ->assertSessionHasNoErrors();
         $this->assertSame(4, $quiz->questions()->first()->options()->count());
+    }
+
+    public function test_template_csv_bisa_langsung_diimpor_tanpa_galat(): void
+    {
+        $guru = $this->buatGuru(['status' => 'active']);
+        $this->actingAs($guru, 'web');
+        $template = $this->get(route('guru.kuis.template'))->assertOk()->getContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $template);
+
+        $hasil = (new \App\Services\QuestionCsvParser())->parseString($template);
+        $this->assertSame([], $hasil['errors']);
+        $this->assertCount(3, $hasil['questions']);
+        $this->assertCount(4, $hasil['questions'][0]['options']);
     }
 }
