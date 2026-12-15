@@ -65,7 +65,11 @@
                         <option value="{{ $m }}" @selected(old('subject') === $m)>{{ $m }}</option>
                     @endforeach
                 </select>
-                    <span class="hint">Gambar banner mapel di aplikasi siswa mengikuti pilihan ini.</span>
+                    @if (empty($mapel))
+                        <span class="hint">Belum ada mata pelajaran. <a href="{{ route('guru.mapel.create') }}">Tambahkan mata pelajaran</a> terlebih dahulu.</span>
+                    @else
+                        <span class="hint">Gambar banner mapel di aplikasi siswa mengikuti pilihan ini.</span>
+                    @endif
                     @error('subject') <span class="error">{{ $message }}</span> @enderror
                 </div>
 

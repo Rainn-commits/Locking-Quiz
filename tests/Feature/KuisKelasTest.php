@@ -22,6 +22,7 @@ class KuisKelasTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \App\Models\Subject::create(['name' => 'Matematika']);
 
         $jurusan = DB::table('jurusan')->insertGetId(['kode' => 'TKJ', 'nama' => 'TKJ', 'created_at' => now(), 'updated_at' => now()]);
         $tingkat = DB::table('tingkat_kelas')->where('angka', 10)->value('id')

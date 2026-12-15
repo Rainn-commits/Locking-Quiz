@@ -14,8 +14,6 @@ use InvalidArgumentException;
 
 class KuisController extends Controller
 {
-    public const MAPEL = ['Bahasa Indonesia', 'Matematika', 'Bahasa Inggris'];
-
     public function index(Request $request)
     {
         $kuis = Quiz::where('creator_id', $request->user()->id)
@@ -28,9 +26,7 @@ class KuisController extends Controller
 
     public static function daftarMapel(): array
     {
-        $mapel = Subject::orderBy('name')->pluck('name')->all();
-
-        return $mapel !== [] ? $mapel : self::MAPEL;
+        return Subject::orderBy('name')->pluck('name')->all();
     }
 
     public function create(Request $request)
@@ -73,7 +69,6 @@ class KuisController extends Controller
             return $quiz;
         });
 
-        // Ke halaman kuis (tab Soal): guru bebas memilih Tambah Soal atau Impor CSV.
         return redirect()->route('guru.kuis.show', $quiz)
             ->with('success', 'Kuis dibuat. Sekarang tambahkan soalnya: ketik satu per satu atau impor dari file CSV.');
     }

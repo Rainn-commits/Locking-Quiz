@@ -23,6 +23,9 @@ class GuruFiturKuisTest extends TestCase
     {
         parent::setUp();
         $this->siapkanKelasUji();
+        foreach (['Matematika', 'Bahasa Inggris', 'Bahasa Indonesia'] as $nama) {
+            \App\Models\Subject::create(['name' => $nama]);
+        }
     }
 
     private function guru(): User
