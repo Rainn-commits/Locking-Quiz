@@ -167,7 +167,7 @@
                                 @include('admin.partials.icon', ['name' => 'edit']) Edit
                             </a>
                             <form method="POST" action="{{ route('guru.soal.destroy', [$quiz, $soal]) }}"
-                                  onsubmit="return confirm('Hapus soal ini?')">
+                                  data-konfirmasi="Hapus soal ini?">
                                 @csrf @method('DELETE')
                                 <button class="btn btn-danger btn-sm" title="Hapus soal">@include('admin.partials.icon', ['name' => 'trash'])</button>
                             </form>

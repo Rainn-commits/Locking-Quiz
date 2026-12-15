@@ -50,7 +50,7 @@
                             <div class="actions">
                                 <a href="{{ route('admin.guru.edit', $g) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'edit']) Edit</a>
                                 <form method="POST" action="{{ route('admin.guru.destroy', $g) }}" class="inline"
-                                      onsubmit="return confirm('Hapus akun guru {{ addslashes($g->name) }}? Tindakan ini tidak bisa dibatalkan.')">
+                                      data-konfirmasi="Hapus akun guru {{ $g->name }}? Tindakan ini tidak bisa dibatalkan.">
                                     @csrf @method('DELETE')
                                     <button class="btn btn-danger btn-sm">@include('admin.partials.icon', ['name' => 'trash']) Hapus</button>
                                 </form>

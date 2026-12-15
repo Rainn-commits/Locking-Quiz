@@ -150,7 +150,7 @@
                             @if ($p->terkunci)
                                 <span class="badge badge-merah">Terkunci</span>
                                 <form method="POST" action="{{ route('guru.kuis.hasil.buka-kunci', [$kuis, $p->user_id]) }}" class="inline"
-                                      onsubmit="return confirm('Buka kunci {{ addslashes($p->nama) }}? Siswa bisa melanjutkan ujiannya.')">
+                                      data-konfirmasi="Buka kunci {{ $p->nama }}? Siswa bisa melanjutkan ujiannya.">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-buka">@include('admin.partials.icon', ['name' => 'unlock']) Buka kunci</button>
                                 </form>
@@ -290,7 +290,7 @@
 
     daftar.addEventListener('click', async function (e) {
         const btn = e.target.closest('[data-buka]');
-        if (!btn || !confirm('Buka kunci ' + btn.dataset.nama + '? Siswa bisa melanjutkan ujiannya.')) return;
+        if (!btn || !(await window.konfirmasi('Buka kunci ' + btn.dataset.nama + '? Siswa bisa melanjutkan ujiannya.'))) return;
         btn.disabled = true; btn.textContent = 'Membuka…';
         try {
             const res = await fetch(btn.dataset.buka, {

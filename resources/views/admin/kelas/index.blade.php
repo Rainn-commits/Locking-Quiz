@@ -60,7 +60,7 @@
                             <div class="actions">
                                 <a href="{{ route('admin.kelas.edit', $k) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'edit']) Edit</a>
                                 <form method="POST" action="{{ route('admin.kelas.destroy', $k) }}" class="inline"
-                                      onsubmit="return confirm('Hapus kelas {{ addslashes($k->nama) }}?')">
+                                      data-konfirmasi="Hapus kelas {{ $k->nama }}?">
                                     @csrf @method('DELETE')
                                     <button class="btn btn-danger btn-sm" @disabled($k->siswa_count > 0)
                                             @style(["opacity:.45;cursor:not-allowed" => $k->siswa_count > 0])

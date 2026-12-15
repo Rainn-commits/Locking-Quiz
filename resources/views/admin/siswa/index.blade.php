@@ -72,7 +72,7 @@
                         <td>
                             <div class="actions">
                                 <form method="POST" action="{{ route('admin.siswa.destroy', $s->id) }}" class="inline"
-                                      onsubmit="return confirm('Hapus biodata siswa ini? Tindakan ini tidak bisa dibatalkan.')">
+                                      data-konfirmasi="Hapus biodata siswa ini? Tindakan ini tidak bisa dibatalkan.">
                                     @csrf @method('DELETE')
                                     <button class="btn btn-danger btn-sm">@include('admin.partials.icon', ['name' => 'trash']) Hapus</button>
                                 </form>

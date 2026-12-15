@@ -16,7 +16,7 @@
 <div class="card" style="max-width:760px">
     <div class="card-body">
         <form method="POST" action="{{ route('admin.password.update', $pengguna) }}" novalidate
-              onsubmit="return confirm('Reset password {{ addslashes($pengguna->name) }}?')">
+              data-konfirmasi="Reset password {{ $pengguna->name }}?">
             @csrf
             @method('PUT')
 

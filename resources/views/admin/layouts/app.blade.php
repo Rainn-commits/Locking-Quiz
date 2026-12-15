@@ -113,6 +113,7 @@
         </section>
     </main>
 </div>
+@include('admin.partials.konfirmasi')
 @stack('scripts')
 </body>
 </html>

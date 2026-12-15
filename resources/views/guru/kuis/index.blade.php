@@ -86,7 +86,7 @@
                                 <a href="{{ route('guru.kuis.hasil', [$k] + array_filter(['kelas_id' => $kelas?->id])) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'layers']) Hasil</a>
                                 <a href="{{ route('guru.kuis.edit', $k) }}" class="btn btn-sm" title="Edit kuis" aria-label="Edit kuis {{ $k->title }}">@include('admin.partials.icon', ['name' => 'edit'])</a>
                                 <form method="POST" action="{{ route('guru.kuis.destroy', $k) }}" class="inline"
-                                      onsubmit="return confirm('Hapus kuis &quot;{{ addslashes($k->title) }}&quot; beserta semua soalnya?')">
+                                      data-konfirmasi="Hapus kuis &quot;{{ $k->title }}&quot; beserta semua soalnya?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-danger" title="Hapus kuis" aria-label="Hapus kuis {{ $k->title }}">@include('admin.partials.icon', ['name' => 'trash'])</button>

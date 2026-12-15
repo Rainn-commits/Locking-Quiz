@@ -7,7 +7,7 @@
 @section('actions')
     @if ($banned->total() > 0)
         <form method="POST" action="{{ route('admin.banned.unlock-all') }}" class="inline"
-              onsubmit="return confirm('Unlock SEMUA siswa yang diblokir ({{ $banned->total() }} siswa)?')">
+              data-konfirmasi="Unlock SEMUA siswa yang diblokir ({{ $banned->total() }} siswa)?">
             @csrf
             <button class="btn btn-success">@include('admin.partials.icon', ['name' => 'unlock']) Unlock Semua</button>
         </form>
@@ -56,7 +56,7 @@
                         <td>
                             <div class="actions">
                                 <form method="POST" action="{{ route('admin.banned.unlock', $s->id) }}" class="inline"
-                                      onsubmit="return confirm('Unlock {{ addslashes($s->nama_lengkap ?? $s->name) }}?')">
+                                      data-konfirmasi="Unlock {{ $s->nama_lengkap ?? $s->name }}?">
                                     @csrf
                                     <button class="btn btn-success btn-sm">@include('admin.partials.icon', ['name' => 'unlock']) Unlock</button>
                                 </form>

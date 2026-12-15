@@ -79,7 +79,7 @@
                 <div class="actions" style="flex-shrink:0">
                     <a href="{{ route('guru.soal.edit', [$kuis, $soal]) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'edit']) Edit</a>
                     <form method="POST" action="{{ route('guru.soal.destroy', [$kuis, $soal]) }}" class="inline"
-                          onsubmit="return confirm('Hapus soal nomor {{ $n + 1 }}? Tindakan ini tidak bisa dibatalkan.')">
+                          data-konfirmasi="Hapus soal nomor {{ $n + 1 }}? Tindakan ini tidak bisa dibatalkan.">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger">@include('admin.partials.icon', ['name' => 'trash']) Hapus</button>

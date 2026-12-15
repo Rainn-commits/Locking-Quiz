@@ -43,7 +43,7 @@
                             <td><span class="badge badge-merah">{{ $s->jumlah_pelanggaran }}x</span></td>
                             <td class="text-right">
                                 <form method="POST" action="{{ route('admin.banned.unlock', $s) }}" class="inline"
-                                      onsubmit="return confirm('Unlock {{ addslashes($s->name) }}?')">
+                                      data-konfirmasi="Unlock {{ $s->name }}?">
                                     @csrf
                                     <button class="btn btn-success btn-sm">@include('admin.partials.icon', ['name' => 'unlock']) Unlock</button>
                                 </form>

@@ -40,14 +40,14 @@
         @if ($kuis->status === 'published')
             <span class="badge badge-hijau">Dipublikasikan</span>
             <form method="POST" action="{{ route('guru.kuis.tutup', $kuis) }}"
-                  onsubmit="return confirm('Tutup kuis ini? Siswa tidak bisa membuka atau melanjutkan kuis sampai dipublikasikan lagi.')">
+                  data-konfirmasi="Tutup kuis ini? Siswa tidak bisa membuka atau melanjutkan kuis sampai dipublikasikan lagi.">
                 @csrf
                 <button type="submit" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'lock']) Tutup Kuis</button>
             </form>
         @else
             <span class="badge badge-kuning">Draft</span>
             <form method="POST" action="{{ route('guru.kuis.publish', $kuis) }}"
-                  onsubmit="return confirm('Publikasikan kuis ini? Siswa akan bisa mengerjakannya sesuai jadwal.')">
+                  data-konfirmasi="Publikasikan kuis ini? Siswa akan bisa mengerjakannya sesuai jadwal.">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-success">@include('admin.partials.icon', ['name' => 'check']) Publikasikan</button>
             </form>

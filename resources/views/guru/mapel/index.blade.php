@@ -49,7 +49,7 @@
                     <div class="actions">
                         <a href="{{ route('guru.mapel.edit', $m) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'edit']) Edit</a>
                         <form method="POST" action="{{ route('guru.mapel.destroy', $m) }}" class="inline"
-                              onsubmit="return confirm('Hapus mata pelajaran {{ addslashes($m->name) }}?')">
+                              data-konfirmasi="Hapus mata pelajaran {{ $m->name }}?">
                             @csrf @method('DELETE')
                             <button class="btn btn-danger btn-sm" @disabled($m->jumlah_kuis > 0)
                                     @style(['opacity:.45;cursor:not-allowed' => $m->jumlah_kuis > 0])
