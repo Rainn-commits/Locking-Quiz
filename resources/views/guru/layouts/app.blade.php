@@ -27,6 +27,9 @@
             <a href="{{ route('guru.dashboard') }}" class="{{ request()->routeIs('guru.dashboard') ? 'active' : '' }}">
                 @include('admin.partials.icon', ['name' => 'users']) Kelas
             </a>
+            <a href="{{ route('guru.mapel.index') }}" class="{{ request()->routeIs('guru.mapel.*') ? 'active' : '' }}">
+                @include('admin.partials.icon', ['name' => 'image']) Mata Pelajaran
+            </a>
             <a href="{{ route('guru.kuis.index') }}" class="{{ request()->routeIs('guru.kuis.*', 'guru.soal.*') ? 'active' : '' }}">
                 @include('admin.partials.icon', ['name' => 'book']) Kuis Saya
             </a>

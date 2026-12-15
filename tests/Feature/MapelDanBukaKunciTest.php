@@ -29,41 +29,44 @@ class MapelDanBukaKunciTest extends TestCase
         $this->siapkanKelasUji();
     }
 
-    public function test_admin_mengelola_mapel_dan_gambar_banner(): void
+    public function test_guru_mengelola_mapel_dan_gambar_banner(): void
     {
         Storage::fake('public');
-        $admin = $this->buatUser(['role' => 'admin', 'status' => 'active']);
-        $this->actingAs($admin);
+        $guru = $this->buatGuru(['status' => 'active']);
+        $this->actingAs($guru);
 
-        $this->get('/admin/mapel')->assertOk()->assertSee('Mata Pelajaran');
-        $this->post('/admin/mapel', ['name' => '  Kimia  ', 'image' => UploadedFile::fake()->image('kimia.jpg', 1200, 525)])
-            ->assertRedirect('/admin/mapel');
+        $this->get('/guru/mapel')->assertOk()->assertSee('Mata Pelajaran');
+        $this->post('/guru/mapel', ['name' => '  Kimia  ', 'image' => UploadedFile::fake()->image('kimia.jpg', 1200, 525)])
+            ->assertRedirect('/guru/mapel');
         $kimia = Subject::where('name', 'Kimia')->firstOrFail();
         $this->diskPublik()->assertExists($kimia->image_path);
-        $this->post('/admin/mapel', ['name' => 'Kimia'])->assertSessionHasErrors('name');
-        $this->post('/admin/mapel', ['name' => 'Fisika', 'image' => UploadedFile::fake()->create('x.pdf', 10)])->assertSessionHasErrors('image');
+        $this->post('/guru/mapel', ['name' => 'Kimia'])->assertSessionHasErrors('name');
+        $this->post('/guru/mapel', ['name' => 'Fisika', 'image' => UploadedFile::fake()->create('x.pdf', 10)])->assertSessionHasErrors('image');
 
-        $guru = $this->buatGuru();
         $quiz = Quiz::factory()->for($guru, 'creator')->create(['subject' => 'Kimia']);
         $lama = $kimia->image_path;
-        $this->put("/admin/mapel/{$kimia->id}", ['name' => 'Kimia Dasar', 'image' => UploadedFile::fake()->image('baru.png')])
-            ->assertRedirect('/admin/mapel');
+        $this->put("/guru/mapel/{$kimia->id}", ['name' => 'Kimia Dasar', 'image' => UploadedFile::fake()->image('baru.png')])
+            ->assertRedirect('/guru/mapel');
         $this->assertSame('Kimia Dasar', $quiz->fresh()->subject);
         $this->diskPublik()->assertMissing($lama);
         $this->assertNotNull($quiz->fresh()->subject_image_url);
 
-        $this->delete("/admin/mapel/{$kimia->id}")->assertSessionHas('error');
+        $this->delete("/guru/mapel/{$kimia->id}")->assertSessionHas('error');
         $this->assertDatabaseHas('subjects', ['id' => $kimia->id]);
         $quiz->delete();
         $gambar = $kimia->fresh()->image_path;
-        $this->delete("/admin/mapel/{$kimia->id}")->assertSessionHas('success');
+        $this->delete("/guru/mapel/{$kimia->id}")->assertSessionHas('success');
         $this->assertDatabaseMissing('subjects', ['id' => $kimia->id]);
         $this->diskPublik()->assertMissing($gambar);
 
-        $this->actingAs($guru)->get('/admin/mapel')->assertRedirect();
+        $admin = $this->buatUser(['role' => 'admin', 'status' => 'active']);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($admin)->get('/guru/mapel')->assertRedirect();
+        $this->actingAs($admin)->get('/admin/mapel')->assertNotFound();
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertDontSee('Mata Pelajaran');
     }
 
-    public function test_pilihan_mapel_guru_mengikuti_daftar_admin(): void
+    public function test_pilihan_mapel_di_form_kuis_mengikuti_daftar_mapel(): void
     {
         Subject::create(['name' => 'Sejarah']);
         Subject::create(['name' => 'Matematika']);

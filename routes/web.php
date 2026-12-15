@@ -64,6 +64,8 @@ Route::prefix('guru')->name('guru.')->group(function () {
         Route::get('akun/password', [AkunController::class, 'editPassword'])->name('akun.password');
         Route::put('akun/password', [AkunController::class, 'updatePassword'])->middleware('throttle:10,1')->name('akun.password.update');
         Route::get('kelas', fn () => redirect()->route('guru.dashboard'))->name('kelas.index');
+        Route::resource('mapel', Guru\MapelController::class)->except('show')
+            ->parameters(['mapel' => 'mapel']);
         Route::get('kuis', [Guru\QuizController::class, 'index'])->name('kuis.index');
         Route::get('kuis/{quiz}', [Guru\QuizController::class, 'show'])->whereNumber('quiz')->name('kuis.show');
 
