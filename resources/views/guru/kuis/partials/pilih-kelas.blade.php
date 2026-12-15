@@ -88,7 +88,7 @@
         </div>
     @endif
 
-    <span class="hint">Klik angka rombel untuk memilih. Klik nama jurusan atau "Kelas X/XI/XII" untuk memilih satu baris/kolom sekaligus.</span>
+    <span class="hint">Klik angka kelas untuk memilih. Klik nama jurusan atau "Kelas X/XI/XII" untuk memilih satu baris/kolom sekaligus.</span>
     @error('kelas_ids') <span class="error">{{ $message }}</span> @enderror
     @error('kelas_ids.*') <span class="error">{{ $message }}</span> @enderror
 </div>

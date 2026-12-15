@@ -8,20 +8,11 @@ use App\Models\TingkatKelas;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Impor akun dan biodata siswa dari file CSV.
- *
- * Kolom wajib : nama, email, nis, jurusan (kode/nama), tingkat (X/XI/XII atau 10/11/12), rombel (nomor)
- * Kolom opsional: password (jika kosong, password = NIS)
- *
- * Semua baris dicek dulu. Jika ada satu saja yang salah, tidak ada data yang disimpan.
- * Kelas (rombel) yang belum ada dibuat otomatis, jurusan harus sudah terdaftar.
- */
 class ImporSiswa
 {
     public const MAKS_BARIS = 1000;
 
-    public const KOLOM_WAJIB = ['nama', 'email', 'nis', 'jurusan', 'tingkat', 'rombel'];
+    public const KOLOM_WAJIB = ['nama', 'email', 'nis', 'jurusan', 'tingkat', 'nomor_kelas'];
 
     /** Nama kolom lain yang juga dikenali. */
     private const ALIAS = [
@@ -30,7 +21,8 @@ class ImporSiswa
         'nisn' => 'nis', 'nis_nisn' => 'nis',
         'kode_jurusan' => 'jurusan',
         'tingkat_kelas' => 'tingkat',
-        'nomor_rombel' => 'rombel', 'nomor' => 'rombel', 'kelas' => 'rombel',
+        'nomor_kelas' => 'nomor_kelas', 'nomor_rombel' => 'nomor_kelas', 'no_kelas' => 'nomor_kelas',
+        'rombel' => 'nomor_kelas', 'nomor' => 'nomor_kelas',
         'kata_sandi' => 'password',
     ];
 
@@ -45,7 +37,7 @@ class ImporSiswa
     public static function templateCsv(): string
     {
         return "\xEF\xBB\xBF" . implode("\r\n", [
-            'nama,email,nis,jurusan,tingkat,rombel,password',
+            'nama,email,nis,jurusan,tingkat,nomor_kelas,password',
             'Budi Santoso,budi@contoh.sch.id,1234567890,PBK,X,1,',
             'Siti Aminah,siti@contoh.sch.id,1234567891,Desain Komunikasi Visual,XI,2,rahasia123',
         ]) . "\r\n";
@@ -116,7 +108,7 @@ class ImporSiswa
         while (($kolom = fgetcsv($stream, null, $pemisah, '"', '')) !== false) {
             $nomor++;
             if (count(array_filter($kolom, fn ($v) => trim((string) $v) !== '')) === 0) {
-                continue; 
+                continue;
             }
 
             $row = [];
@@ -208,7 +200,7 @@ class ImporSiswa
             if ($nis === '') {
                 $salah[] = 'NIS wajib diisi';
             } elseif (! preg_match('/^[0-9]{4,20}$/', $nis)) {
-                $salah[] = "NIS \"{$nis}\" harus berupa 4–20 digit angka";
+                $salah[] = "NIS \"{$nis}\" harus berupa 4-20 digit angka";
             } elseif (isset($nisTerdaftar[$nis])) {
                 $salah[] = "NIS {$nis} sudah terdaftar";
             } elseif (isset($sudahNis[$nis])) {
@@ -229,9 +221,9 @@ class ImporSiswa
                 $salah[] = 'tingkat harus X, XI, XII (atau 10, 11, 12)';
             }
 
-            $rombel = $r['rombel'] ?? '';
-            if (! ctype_digit($rombel) || (int) $rombel < 1 || (int) $rombel > 99) {
-                $salah[] = 'rombel harus angka 1–99';
+            $nomorKelas = $r['nomor_kelas'] ?? '';
+            if (! ctype_digit($nomorKelas) || (int) $nomorKelas < 1 || (int) $nomorKelas > 99) {
+                $salah[] = 'nomor_kelas harus angka 1-99';
             }
 
             $password = $r['password'] ?? '';
@@ -251,7 +243,7 @@ class ImporSiswa
                 'nis'      => $nis,
                 'jurusan'  => $j,
                 'tingkat'  => $t,
-                'rombel'   => (int) $rombel,
+                'nomor_kelas' => (int) $nomorKelas,
                 'password' => $password !== '' ? $password : $nis,
             ];
         }
@@ -266,19 +258,19 @@ class ImporSiswa
             $sekarang = now();
 
             foreach ($data as $d) {
-                $kunci = "{$d['jurusan']->id}-{$d['tingkat']->id}-{$d['rombel']}";
+                $kunci = "{$d['jurusan']->id}-{$d['tingkat']->id}-{$d['nomor_kelas']}";
 
                 if (! isset($kelasCache[$kunci])) {
                     $kelas = Kelas::where('jurusan_id', $d['jurusan']->id)
                         ->where('tingkat_id', $d['tingkat']->id)
-                        ->where('nomor', $d['rombel'])
+                        ->where('nomor', $d['nomor_kelas'])
                         ->first();
 
                     if (! $kelas) {
                         $kelas = Kelas::simpan([
                             'jurusan_id' => $d['jurusan']->id,
                             'tingkat_id' => $d['tingkat']->id,
-                            'nomor'      => $d['rombel'],
+                            'nomor'      => $d['nomor_kelas'],
                         ]);
                         $this->jumlahKelasBaru++;
                     }

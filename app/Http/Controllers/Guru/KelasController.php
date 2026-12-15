@@ -61,4 +61,41 @@ class KelasController extends Controller
 
         return redirect()->route('guru.dashboard')->with('success', "Kelas \"{$kelas->nama}\" ditambahkan.");
     }
+
+    public function edit(Kelas $kelas)
+    {
+        return view('guru.kelas.edit', [
+            'kelas' => $kelas,
+            'jumlahSiswa' => $kelas->jumlahSiswa(),
+            'daftarJurusan' => Jurusan::orderBy('nama')->get(),
+            'daftarTingkat' => TingkatKelas::orderBy('id')->get(),
+        ]);
+    }
+
+    public function update(KelasRequest $request, Kelas $kelas)
+    {
+        $data = $request->validated();
+
+        if ($alasan = $kelas->alasanTidakBisaPindah((int) $data['jurusan_id'], (int) $data['tingkat_id'])) {
+            return back()->withInput()->with('error', $alasan);
+        }
+
+        $hapusGambar = $request->boolean('hapus_gambar');
+        if ($request->hasFile('image')) {
+            if ($kelas->image_path) {
+                Storage::disk('public')->delete($kelas->image_path);
+            }
+            $data['image_path'] = $request->file('image')->store('kelas', 'public');
+        } elseif ($hapusGambar && $kelas->image_path) {
+            Storage::disk('public')->delete($kelas->image_path);
+            $data['image_path'] = null;
+        }
+        unset($data['image'], $data['hapus_gambar']);
+
+        Kelas::simpan($data, $kelas);
+
+        AuditLog::record($request->user(), 'update_kelas', 'kelas', $kelas->id, $request->ip());
+
+        return redirect()->route('guru.dashboard')->with('success', "Kelas \"{$kelas->nama}\" diperbarui.");
+    }
 }

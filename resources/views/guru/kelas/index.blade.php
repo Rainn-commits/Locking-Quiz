@@ -104,15 +104,16 @@
         background: var(--aksen-muda); color: var(--aksen);
     }
     .kelas-card .kaki {
-        display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        padding: 12px 18px; border-top: 1px dashed var(--garis); margin-top: auto;
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        padding: 12px 14px; border-top: 1px dashed var(--garis); margin-top: auto;
+        flex-wrap: wrap;
     }
     .kelas-card .siswa { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--abu); }
     .kelas-card .siswa b { color: var(--teks); }
     .kelas-card .siswa svg { width: 16px; height: 16px; }
     .kelas-card .buka {
         display: inline-flex; align-items: center; gap: 6px;
-        padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+        padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
         background: var(--aksen-muda); color: var(--aksen);
         transition: background .2s ease, color .2s ease;
     }
@@ -169,23 +170,27 @@
         <div class="card-body">
             <div class="kelas-grid">
                 @foreach ($kelas as $k)
-                    <a href="{{ route('guru.kuis.index', ['kelas_id' => $k->id]) }}"
-                       class="kelas-card {{ $warna[($k->jurusan_id ?? 0) % count($warna)] }}">
-                        <div class="kepala" @if ($k->image_url) style="background-image:url('{{ $k->image_url }}');background-size:cover;background-position:center" @endif>
-                            @if ($k->tingkat)
-                                <span class="tingkat">Kelas {{ $k->tingkat->romawi }}</span>
-                            @endif
-                        </div>
-                        <div class="ikon">@include('admin.partials.icon', ['name' => 'users'])</div>
-                        <div class="isi">
-                            <h3>{{ $k->nama }}</h3>
-                            <span class="jurusan">{{ $k->jurusan?->nama ?? '—' }}</span>
-                        </div>
+                    <div class="kelas-card {{ $warna[($k->jurusan_id ?? 0) % count($warna)] }}">
+                        <a href="{{ route('guru.kuis.index', ['kelas_id' => $k->id]) }}" style="text-decoration:none;color:inherit">
+                            <div class="kepala" @if ($k->image_url) style="background-image:url('{{ $k->image_url }}');background-size:cover;background-position:center" @endif>
+                                @if ($k->tingkat)
+                                    <span class="tingkat">Kelas {{ $k->tingkat->romawi }}</span>
+                                @endif
+                            </div>
+                            <div class="ikon">@include('admin.partials.icon', ['name' => 'users'])</div>
+                            <div class="isi">
+                                <h3>{{ $k->nama }}</h3>
+                                <span class="jurusan">{{ $k->jurusan?->nama ?? '-' }}</span>
+                            </div>
+                        </a>
                         <div class="kaki">
                             <span class="siswa">@include('admin.partials.icon', ['name' => 'users']) <b>{{ $k->siswa_count }}</b> siswa</span>
-                            <span class="buka">Lihat kuis <span>→</span></span>
+                            <div style="display:flex;gap:6px;align-items:center">
+                                <a href="{{ route('guru.kelas.edit', $k) }}" class="btn btn-sm">Edit</a>
+                                <a href="{{ route('guru.kuis.index', ['kelas_id' => $k->id]) }}" class="buka">Lihat kuis <span>&rarr;</span></a>
+                            </div>
                         </div>
-                    </a>
+                    </div>
                 @endforeach
             </div>
         </div>

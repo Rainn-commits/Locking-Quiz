@@ -6,10 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Data biodata siswa yang diisi dari aplikasi mobile
- * (nama -> NIS -> jurusan -> tingkat -> rombel).
- */
 class SiswaController extends Controller
 {
     public function index(Request $request)

@@ -37,7 +37,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('impor-siswa/template', [Panel\ImporSiswaController::class, 'template'])->name('impor-siswa.template');
 
         Route::resource('jurusan', Panel\JurusanController::class)->except('show');
-        Route::resource('kelas', Panel\KelasController::class)->except('show')->parameters(['kelas' => 'kelas']);
+        Route::resource('kelas', Panel\KelasController::class)->except('show', 'edit', 'update')->parameters(['kelas' => 'kelas']);
 
         Route::get('riwayat-kuis', [Panel\RiwayatKuisController::class, 'index'])->name('riwayat-kuis.index');
         Route::get('riwayat-kuis/{quiz}', [Panel\RiwayatKuisController::class, 'show'])->name('riwayat-kuis.show');
@@ -64,13 +64,13 @@ Route::prefix('guru')->name('guru.')->group(function () {
         Route::get('kelas', fn () => redirect()->route('guru.dashboard'))->name('kelas.index');
         Route::get('kelas/buat', [Guru\KelasController::class, 'create'])->name('kelas.create');
         Route::post('kelas', [Guru\KelasController::class, 'store'])->name('kelas.store');
+        Route::get('kelas/{kelas}/edit', [Guru\KelasController::class, 'edit'])->name('kelas.edit');
+        Route::put('kelas/{kelas}', [Guru\KelasController::class, 'update'])->name('kelas.update');
         Route::resource('mapel', Guru\MapelController::class)->except('show')
             ->parameters(['mapel' => 'mapel']);
         Route::get('kuis', [Guru\QuizController::class, 'index'])->name('kuis.index');
         Route::get('kuis/{quiz}', [Guru\QuizController::class, 'show'])->whereNumber('quiz')->name('kuis.show');
 
-        Route::get('kelas/buat', [Guru\KelasController::class, 'create'])->name('kelas.create');
-        Route::post('kelas', [Guru\KelasController::class, 'store'])->name('kelas.store');
         Route::get('kuis/buat', [Guru\KuisController::class, 'create'])->name('kuis.create');
         Route::post('kuis', [Guru\KuisController::class, 'store'])->name('kuis.store');
         Route::get('kuis/template-csv', [Guru\KuisController::class, 'template'])->name('kuis.template');

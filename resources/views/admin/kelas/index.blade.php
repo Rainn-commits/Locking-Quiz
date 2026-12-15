@@ -36,7 +36,7 @@
         <div class="table-wrap">
             <table>
                 <thead>
-                <tr><th>#</th><th>Nama Kelas</th><th>Tingkat</th><th>Jurusan</th><th>Rombel</th><th>Siswa</th><th class="text-right">Aksi</th></tr>
+                <tr><th>#</th><th>Nama Kelas</th><th>Tingkat</th><th>Jurusan</th><th>Kelas</th><th>Siswa</th><th class="text-right">Aksi</th></tr>
                 </thead>
                 <tbody>
                 @foreach ($kelas as $i => $k)
@@ -58,7 +58,6 @@
                         </td>
                         <td>
                             <div class="actions">
-                                <a href="{{ route('admin.kelas.edit', $k) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'edit']) Edit</a>
                                 <form method="POST" action="{{ route('admin.kelas.destroy', $k) }}" class="inline"
                                       data-konfirmasi="Hapus kelas {{ $k->nama }}?">
                                     @csrf @method('DELETE')

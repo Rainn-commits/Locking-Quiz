@@ -7,7 +7,7 @@
 
 @section('title', $edit ? 'Edit Kelas' : 'Tambah Kelas')
 @section('heading', $edit ? 'Edit Kelas ' . $kelas->nama : 'Tambah Kelas')
-@section('subheading', 'Nama kelas dibuat otomatis dari tingkat, jurusan, dan nomor rombel.')
+@section('subheading', 'Nama kelas dibuat otomatis dari tingkat, jurusan, dan nomor kelas.')
 
 @section('actions')
     <a href="{{ route('admin.kelas.index') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali</a>
@@ -16,7 +16,7 @@
 @section('content')
 @if ($terkunci)
     <div class="alert alert-info">
-        Kelas ini sudah berisi {{ $jumlahSiswa }} siswa, jadi jurusan dan tingkatnya tidak bisa diubah. Nomor rombel masih bisa diganti.
+        Kelas ini sudah berisi {{ $jumlahSiswa }} siswa, jadi jurusan dan tingkatnya tidak bisa diubah. Nomor Kelas masih bisa diganti.
     </div>
 @endif
 
@@ -56,7 +56,7 @@
             </div>
 
             <div class="field" style="max-width:240px">
-                <label for="nomor">Nomor Rombel</label>
+                <label for="nomor">Nomor Kelas</label>
                 <input id="nomor" name="nomor" type="number" min="1" max="99"
                        class="input @error('nomor') is-invalid @enderror"
                        value="{{ old('nomor', $kelas->nomor) }}" placeholder="cth. 1" required>

@@ -2,7 +2,7 @@
 
 @section('title', 'Tambah Kelas')
 @section('heading', 'Tambah Kelas')
-@section('subheading', 'Nama kelas dibuat otomatis dari tingkat, jurusan, dan nomor rombel.')
+@section('subheading', 'Nama kelas dibuat otomatis dari tingkat, jurusan, dan nomor kelas.')
 
 @section('actions')
     <a href="{{ route('guru.dashboard') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali</a>
@@ -42,7 +42,7 @@
                 <input id="nomor" name="nomor" type="number" min="1" max="99"
                        class="input @error('nomor') is-invalid @enderror"
                        value="{{ old('nomor') }}" placeholder="cth. 1" required>
-                <span class="hint">Isi angka rombel (1-99). Nama kelas dibuat otomatis, contoh: X Perbankan 1.</span>
+                <span class="hint">Isi angka kelas (1-99). Nama kelas dibuat otomatis, contoh: X Perbankan 1.</span>
                 @error('nomor') <span class="error">{{ $message }}</span> @enderror
             </div>
 

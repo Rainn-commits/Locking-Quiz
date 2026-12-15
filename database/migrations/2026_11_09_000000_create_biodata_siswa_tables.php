@@ -5,11 +5,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Tabel biodata siswa Locking Quiz (PostgreSQL).
- * Alur layar: nama -> NIS/NISN -> jurusan -> tingkat kelas -> rombel.
- * Taruh di database/migrations/, lalu: php artisan migrate --seed
- */
 return new class extends Migration
 {
     public function up(): void
@@ -31,7 +26,6 @@ return new class extends Migration
             $table->string('ikon')->nullable();
         });
 
-        // pilih rombel: X Perbankan 1, 2, 3
         if (! Schema::hasTable('kelas')) Schema::create('kelas', function (Blueprint $table) {
             $table->id();
             $table->foreignId('jurusan_id')->constrained('jurusan')->cascadeOnDelete();

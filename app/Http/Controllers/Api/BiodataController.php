@@ -104,7 +104,7 @@ class BiodataController extends Controller
 
         $ubah = ['jurusan_id' => $data['jurusan_id']];
         if ((int) $siswa->jurusan_id !== (int) $data['jurusan_id']) {
-            $ubah['kelas_id'] = null; // rombel lama tidak berlaku lagi
+            $ubah['kelas_id'] = null; // kelas lama tidak berlaku lagi
         }
 
         return $this->simpan($id, $ubah, 'Jurusan tersimpan.');

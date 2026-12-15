@@ -56,40 +56,7 @@ class KelasController extends Controller
         return redirect()->route('admin.kelas.index')->with('success', "Kelas {$kelas->nama} berhasil ditambahkan.");
     }
 
-    public function edit(Kelas $kelas)
-    {
-        return view('admin.kelas.form', array_merge($this->pilihan(), [
-            'kelas'       => $kelas,
-            'jumlahSiswa' => $kelas->jumlahSiswa(),
-        ]));
-    }
 
-    public function update(KelasRequest $request, Kelas $kelas)
-    {
-        $data = $request->validated();
-
-        if ($alasan = $kelas->alasanTidakBisaPindah((int) $data['jurusan_id'], (int) $data['tingkat_id'])) {
-            return back()->withInput()->with('error', $alasan);
-        }
-
-        $hapusGambar = $request->boolean('hapus_gambar');
-        if ($request->hasFile('image')) {
-            if ($kelas->image_path) {
-                Storage::disk('public')->delete($kelas->image_path);
-            }
-            $data['image_path'] = $request->file('image')->store('kelas', 'public');
-        } elseif ($hapusGambar && $kelas->image_path) {
-            Storage::disk('public')->delete($kelas->image_path);
-            $data['image_path'] = null;
-        }
-        unset($data['image'], $data['hapus_gambar']);
-
-        Kelas::simpan($data, $kelas);
-
-        AuditLog::record($request->user(), 'update_kelas', 'kelas', $kelas->id, $request->ip());
-
-        return redirect()->route('admin.kelas.index')->with('success', "Kelas {$kelas->nama} berhasil diperbarui.");
-    }
 
     public function destroy(Request $request, Kelas $kelas)
     {
