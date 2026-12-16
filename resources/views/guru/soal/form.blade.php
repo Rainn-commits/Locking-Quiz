@@ -49,8 +49,28 @@
     .unggah input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
     .unggah.kecil { padding: 8px 10px; gap: 10px; }
     .unggah.kecil .ikon-unggah { width: 28px; height: 28px; }
-    .gambar-lama { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-    .gambar-lama img { max-width: 160px; max-height: 110px; border-radius: 10px; border: 1px solid var(--garis); object-fit: cover; }
+    .gambar-lama, .pratinjau { display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+        padding: 8px; border: 1px solid var(--garis); border-radius: 12px; background: #fff; }
+    .gambar-lama img, .pratinjau img { width: 120px; height: 84px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+        border: 1px solid var(--garis); transition: opacity .15s, filter .15s; }
+    .gambar-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+    .gambar-info b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gambar-info small { font-size: 12px; color: var(--abu); }
+    .gambar-lama input[type=checkbox] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .tombol-gambar { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+        padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; border: 0;
+        background: var(--merah-muda); color: var(--merah); font-family: inherit; }
+    .tombol-gambar:hover { background: var(--merah); color: #fff; }
+    .tombol-gambar svg { width: 14px; height: 14px; }
+    .gambar-lama .saat-hapus, .gambar-lama .catatan-hapus { display: none; }
+    .gambar-lama:has(input:checked) { border-color: var(--merah); background: var(--merah-muda); }
+    .gambar-lama:has(input:checked) img { opacity: .3; filter: grayscale(1); }
+    .gambar-lama:has(input:checked) .saat-normal, .gambar-lama:has(input:checked) .catatan-biasa { display: none; }
+    .gambar-lama:has(input:checked) .saat-hapus, .gambar-lama:has(input:checked) .catatan-hapus { display: inline-flex; }
+    .gambar-lama:has(input:checked) .catatan-hapus { color: var(--merah); font-weight: 600; }
+    .gambar-lama:has(input:checked) .tombol-gambar { background: #fff; color: var(--teks); border: 1px solid var(--garis); }
+    .pratinjau[hidden], .unggah[hidden] { display: none; }
+    .pratinjau { border-color: var(--ungu); background: var(--ungu-muda); }
 
     .opsi { border: 1.5px solid var(--garis); border-radius: 14px; padding: 12px 14px; margin-top: 10px;
         transition: border-color .15s, background .15s; }
@@ -122,9 +142,15 @@
                         @if ($edit && $soal->image_url)
                             <div class="gambar-lama">
                                 <img src="{{ $soal->image_url }}" alt="Gambar soal saat ini">
-                                <label class="checkbox">
-                                    <input type="checkbox" name="remove_image" value="1" {{ old('remove_image') ? 'checked' : '' }}> Hapus gambar ini
-                                </label>
+                                <div class="gambar-info">
+                                    <b class="catatan-biasa">Gambar tersimpan</b>
+                                    <b class="catatan-hapus">Akan dihapus saat disimpan</b>
+                                    <label class="tombol-gambar">
+                                        <input type="checkbox" name="remove_image" value="1" {{ old('remove_image') ? 'checked' : '' }}>
+                                        <span class="saat-normal">@include('admin.partials.icon', ['name' => 'trash']) Hapus gambar</span>
+                                        <span class="saat-hapus">Batal hapus</span>
+                                    </label>
+                                </div>
                             </div>
                         @endif
                         <label class="unggah">
@@ -135,6 +161,14 @@
                             </span>
                             <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp">
                         </label>
+                        <div class="pratinjau" data-pratinjau hidden>
+                            <img alt="Pratinjau gambar yang dipilih">
+                            <div class="gambar-info">
+                                <b data-pratinjau-nama></b>
+                                <small>Belum disimpan</small>
+                                <button type="button" class="tombol-gambar" data-batal-pilih>@include('admin.partials.icon', ['name' => 'trash']) Batalkan gambar ini</button>
+                            </div>
+                        </div>
                         @error('image') <span class="error">{{ $message }}</span> @enderror
                     </div>
                 </div>
@@ -168,9 +202,15 @@
                                 @if ($o['image_url'])
                                     <div class="gambar-lama">
                                         <img src="{{ $o['image_url'] }}" alt="Gambar pilihan {{ $huruf }} saat ini">
-                                        <label class="checkbox">
-                                            <input type="checkbox" name="options[{{ $i }}][remove_image]" value="1" @checked($o['remove_image'])> Hapus gambar
-                                        </label>
+                                        <div class="gambar-info">
+                                            <b class="catatan-biasa">Gambar tersimpan</b>
+                                            <b class="catatan-hapus">Akan dihapus saat disimpan</b>
+                                            <label class="tombol-gambar">
+                                                <input type="checkbox" name="options[{{ $i }}][remove_image]" value="1" @checked($o['remove_image'])>
+                                                <span class="saat-normal">@include('admin.partials.icon', ['name' => 'trash']) Hapus gambar</span>
+                                                <span class="saat-hapus">Batal hapus</span>
+                                            </label>
+                                        </div>
                                     </div>
                                 @endif
                                 <label class="unggah kecil">
@@ -179,6 +219,14 @@
                                     <input type="file" name="options[{{ $i }}][image]" accept=".jpg,.jpeg,.png,.webp"
                                            aria-label="Gambar pilihan {{ $huruf }}">
                                 </label>
+                                <div class="pratinjau" data-pratinjau hidden>
+                                    <img alt="Pratinjau gambar yang dipilih">
+                                    <div class="gambar-info">
+                                        <b data-pratinjau-nama></b>
+                                        <small>Belum disimpan</small>
+                                        <button type="button" class="tombol-gambar" data-batal-pilih>@include('admin.partials.icon', ['name' => 'trash']) Batalkan gambar ini</button>
+                                    </div>
+                                </div>
                                 @error('options.' . $i . '.text') <span class="error">{{ $message }}</span> @enderror
                                 @error('options.' . $i . '.image') <span class="error">{{ $message }}</span> @enderror
                             </div>
@@ -243,10 +291,35 @@
             });
         }
         document.querySelectorAll('.unggah input[type=file]').forEach(function (input) {
+            var kotak = input.closest('.unggah');
+            var judul = kotak.querySelector('[data-nama-file]');
+            var judulAwal = judul ? judul.textContent : '';
+            var pratinjau = kotak.nextElementSibling && kotak.nextElementSibling.matches('[data-pratinjau]') ? kotak.nextElementSibling : null;
+            var url = null;
+
+            function kosongkan() {
+                input.value = '';
+                if (url) { URL.revokeObjectURL(url); url = null; }
+                if (pratinjau) pratinjau.hidden = true;
+                kotak.hidden = false;
+                if (judul) judul.textContent = judulAwal;
+            }
+
             input.addEventListener('change', function () {
-                var label = input.closest('.unggah').querySelector('[data-nama-file]');
-                if (label && input.files.length) label.textContent = input.files[0].name;
+                if (!input.files.length) { kosongkan(); return; }
+                var file = input.files[0];
+                if (!pratinjau) { if (judul) judul.textContent = file.name; return; }
+                if (url) URL.revokeObjectURL(url);
+                url = URL.createObjectURL(file);
+                pratinjau.querySelector('img').src = url;
+                pratinjau.querySelector('[data-pratinjau-nama]').textContent = file.name;
+                pratinjau.hidden = false;
+                kotak.hidden = true;
             });
+
+            if (pratinjau) {
+                pratinjau.querySelector('[data-batal-pilih]').addEventListener('click', kosongkan);
+            }
         });
     })();
 </script>

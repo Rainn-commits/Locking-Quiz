@@ -223,6 +223,31 @@
         });
     });
 
+    function pasangkanJadwal(mulai, selesai) {
+        if (!mulai || !selesai) return;
+        function perbarui() {
+            selesai.min = mulai.value || '';
+            var salah = mulai.value && selesai.value && selesai.value <= mulai.value;
+            selesai.setCustomValidity(salah ? 'Waktu selesai harus setelah waktu mulai.' : '');
+        }
+        mulai.addEventListener('input', perbarui);
+        mulai.addEventListener('change', perbarui);
+        selesai.addEventListener('input', perbarui);
+        selesai.addEventListener('change', perbarui);
+        perbarui();
+    }
+    pasangkanJadwal(document.getElementById('start_at'), document.getElementById('end_at'));
+    var formPengaturan = document.getElementById('start_at') && document.getElementById('start_at').form;
+    if (formPengaturan) {
+        formPengaturan.addEventListener('submit', function (e) {
+            var salah = Array.from(formPengaturan.querySelectorAll('input[type=datetime-local]')).find(function (el) { return !el.checkValidity(); });
+            if (salah) { e.preventDefault(); salah.reportValidity(); salah.focus(); }
+        });
+    }
+    document.querySelectorAll('.jadwal-kelas tbody tr').forEach(function (baris) {
+        pasangkanJadwal(baris.querySelector('input[name$="[start_at]"]'), baris.querySelector('input[name$="[end_at]"]'));
+    });
+
     document.querySelectorAll('input[name="mode_kode"]').forEach(function (r) {
         r.addEventListener('change', function () {
             document.getElementById('isi-kode').hidden = r.value !== 'manual' || !r.checked;

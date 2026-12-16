@@ -51,7 +51,11 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px">
             <h3 style="margin:0">Daftar Soal</h3>
             @if ($kuis->questions->isNotEmpty())
-                <span class="badge badge-ungu">Total {{ $kuis->questions->sum(fn ($s) => max(1, (int) $s->points)) }} poin</span>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <span class="badge badge-ungu">{{ $kuis->questions->count() }} soal · Total {{ $kuis->questions->sum(fn ($s) => max(1, (int) $s->points)) }} poin</span>
+                    {{-- Satu tombol saja: di halaman edit guru tinggal pindah nomor soal --}}
+                    <a href="{{ route('guru.soal.edit', [$kuis, $kuis->questions->first()]) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'edit']) Edit Soal</a>
+                </div>
             @endif
         </div>
         @forelse ($kuis->questions as $n => $soal)
@@ -77,7 +81,6 @@
                     </ol>
                 </div>
                 <div class="actions" style="flex-shrink:0">
-                    <a href="{{ route('guru.soal.edit', [$kuis, $soal]) }}" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'edit']) Edit</a>
                     <form method="POST" action="{{ route('guru.soal.destroy', [$kuis, $soal]) }}" class="inline"
                           data-konfirmasi="Hapus soal nomor {{ $n + 1 }}? Tindakan ini tidak bisa dibatalkan.">
                         @csrf

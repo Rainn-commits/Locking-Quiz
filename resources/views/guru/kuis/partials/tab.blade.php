@@ -26,6 +26,13 @@
     .kuis-tab a.aktif { background: var(--navy); color: #fff; }
     .kuis-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .kuis-status form { margin: 0; }
+    .tombol-status svg { width: 16px; height: 16px; }
+    .tombol-status.terbit { background: var(--hijau); color: #fff; }
+    .tombol-status.terbit .saat-sorot { display: none; }
+    .tombol-status.terbit:hover { background: var(--merah-muda); color: var(--merah); filter: none; }
+    .tombol-status.terbit:hover .saat-biasa { display: none; }
+    .tombol-status.terbit:hover .saat-sorot { display: inline-flex; align-items: center; gap: 6px; }
+    .tombol-status.terbit .saat-biasa { display: inline-flex; align-items: center; gap: 6px; }
 </style>
 <div class="kuis-bar">
     <nav class="kuis-tab" aria-label="Bagian kuis">
@@ -38,18 +45,19 @@
 
     <div class="kuis-status">
         @if ($kuis->status === 'published')
-            <span class="badge badge-hijau">Dipublikasikan</span>
             <form method="POST" action="{{ route('guru.kuis.tutup', $kuis) }}"
                   data-konfirmasi="Tutup kuis ini? Siswa tidak bisa membuka atau melanjutkan kuis sampai dipublikasikan lagi.">
                 @csrf
-                <button type="submit" class="btn btn-sm">@include('admin.partials.icon', ['name' => 'lock']) Tutup Kuis</button>
+                <button type="submit" class="btn tombol-status terbit" title="Klik untuk menutup kuis" aria-label="Kuis dipublikasikan. Klik untuk menutup kuis">
+                    <span class="saat-biasa">@include('admin.partials.icon', ['name' => 'check']) Dipublikasikan</span>
+                    <span class="saat-sorot">@include('admin.partials.icon', ['name' => 'lock']) Tutup Kuis</span>
+                </button>
             </form>
         @else
-            <span class="badge badge-kuning">Draft</span>
             <form method="POST" action="{{ route('guru.kuis.publish', $kuis) }}"
                   data-konfirmasi="Publikasikan kuis ini? Siswa akan bisa mengerjakannya sesuai jadwal.">
                 @csrf
-                <button type="submit" class="btn btn-sm btn-success">@include('admin.partials.icon', ['name' => 'check']) Publikasikan</button>
+                <button type="submit" class="btn tombol-status">@include('admin.partials.icon', ['name' => 'check']) Publikasikan</button>
             </form>
         @endif
     </div>

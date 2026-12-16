@@ -152,7 +152,15 @@
 <div class="card" style="margin-top:20px">
     <div class="card-head">
         <h2>Soal di Kuis Ini</h2>
-        <span class="badge badge-ungu">{{ $quiz->questions->count() }} soal</span>
+        <div style="display:flex;align-items:center;gap:10px">
+            <span class="badge badge-ungu">{{ $quiz->questions->count() }} soal</span>
+            @if ($quiz->questions->isNotEmpty())
+                {{-- Satu tombol saja: di halaman edit guru tinggal pindah nomor soal --}}
+                <a href="{{ route('guru.soal.edit', [$quiz, $quiz->questions->first()]) }}" class="btn btn-sm" title="Edit soal">
+                    @include('admin.partials.icon', ['name' => 'edit']) Edit Soal
+                </a>
+            @endif
+        </div>
     </div>
 
     @if ($quiz->questions->isEmpty())
@@ -167,9 +175,6 @@
                     <div class="soal-top">
                         <p class="soal-teks">{{ $soal->prompt }}</p>
                         <div class="actions">
-                            <a href="{{ route('guru.soal.edit', [$quiz, $soal]) }}" class="btn btn-sm" title="Edit soal">
-                                @include('admin.partials.icon', ['name' => 'edit']) Edit
-                            </a>
                             <form method="POST" action="{{ route('guru.soal.destroy', [$quiz, $soal]) }}"
                                   data-konfirmasi="Hapus soal ini?">
                                 @csrf @method('DELETE')
