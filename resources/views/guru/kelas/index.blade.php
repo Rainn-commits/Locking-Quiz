@@ -1,13 +1,8 @@
 @extends('guru.layouts.app')
 
 @section('title', 'Kelas')
-@section('heading', 'Pilih Kelas')
-@section('subheading', 'Pilih kelas terlebih dahulu, lalu lanjut ke daftar kuis Anda.')
-
-@section('actions')
-    <a href="{{ route('guru.kelas.create') }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Tambah Kelas</a>
-@endsection
-
+@section('heading', '')
+@section('subheading', '')
 
 @section('content')
 @php
@@ -28,7 +23,7 @@
         background: rgba(255,255,255,.14);
     }
     .kelas-hero::before { width: 220px; height: 220px; left: -60px; top: -110px; }
-    .kelas-hero::after  { width: 260px; height: 260px; right: -70px; bottom: -150px; }
+    .kelas-hero::after { width: 260px; height: 260px; right: -70px; bottom: -150px; }
     .kelas-hero .titik {
         position: absolute; z-index: -1; right: 9%; top: 22px; width: 90px; height: 60px; opacity: .35;
         background-image: radial-gradient(#fff 1.5px, transparent 1.5px); background-size: 12px 12px;
@@ -54,15 +49,57 @@
         box-shadow: 0 6px 16px rgba(31,37,71,.15);
     }
     .kelas-hero .total svg { width: 16px; height: 16px; color: var(--koral-tua); }
+
     @media (max-width: 640px) {
         .kelas-hero { padding: 26px 16px 24px; }
         .kelas-hero h2 { font-size: 20px; }
         .kelas-hero .titik { display: none; }
     }
-    .kelas-toolbar { justify-content: center; }
+
+    .kelas-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 10px;
+    }
+    .kelas-toolbar select {
+        flex: 0 0 auto;
+        min-width: 145px;
+    }
+    .kelas-toolbar input[name="q"] {
+        flex: 1 1 220px;
+        min-width: 180px;
+        text-align: left !important;
+    }
+    .kelas-toolbar .btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+    .kelas-toolbar .btn-tambah-kelas {
+        margin-left: auto;
+    }
+
+    @media (max-width: 640px) {
+        .kelas-toolbar select,
+        .kelas-toolbar input[name="q"] {
+            flex: 1 1 100%;
+            width: 100%;
+            min-width: 0;
+        }
+        .kelas-toolbar .btn-tambah-kelas {
+            margin-left: 0;
+        }
+    }
+
     .topbar { text-align: center; justify-content: center; }
     .topbar > div:first-child { flex: 1; }
-    .kelas-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+    .kelas-grid {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
     .kelas-card {
         position: relative; overflow: hidden; text-decoration: none !important; color: var(--teks);
         background: #fff; border: 1px solid var(--garis); border-radius: 18px;
@@ -82,11 +119,13 @@
         content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.16);
     }
     .kelas-card .kepala::before { width: 120px; height: 120px; right: -30px; top: -50px; }
-    .kelas-card .kepala::after  { width: 70px;  height: 70px;  left: 18px;  bottom: -40px; }
+    .kelas-card .kepala::after { width: 70px; height: 70px; left: 18px; bottom: -40px; }
     .kelas-card .tingkat {
         position: absolute; top: 12px; left: 14px; z-index: 1;
         padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
-        background: rgba(255,255,255,.22); color: #fff; letter-spacing: .3px;
+        background: var(--navy);
+        color: #fff;
+        letter-spacing: .3px;
     }
     .kelas-card .ikon {
         position: relative; z-index: 1; width: 62px; height: 62px; margin: -31px auto 0;
@@ -97,7 +136,10 @@
     }
     .kelas-card:hover .ikon { transform: scale(1.06) rotate(-4deg); }
     .kelas-card .ikon svg { width: 28px; height: 28px; }
-    .kelas-card .isi { padding: 12px 18px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; }
+    .kelas-card .isi {
+        padding: 12px 18px 16px; text-align: center;
+        display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1;
+    }
     .kelas-card h3 { font-size: 17px; font-weight: 700; line-height: 1.3; }
     .kelas-card .jurusan {
         padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
@@ -122,9 +164,9 @@
     .kelas-card .buka:hover span { transform: translateX(3px); }
     .kelas-card .kaki .btn { transition: background .2s ease, color .2s ease; }
     .kelas-card .kaki .btn:hover { background: var(--ungu-tua); color: #fff; filter: none; }
-    .kelas-card.ungu  { --aksen: var(--ungu-tua);  --aksen-2: var(--ungu);  --aksen-muda: var(--ungu-muda); }
+    .kelas-card.ungu { --aksen: var(--ungu-tua); --aksen-2: var(--ungu); --aksen-muda: var(--ungu-muda); }
     .kelas-card.koral { --aksen: var(--koral-tua); --aksen-2: var(--koral); --aksen-muda: #ffece8; }
-    .kelas-card.navy  { --aksen: var(--navy);      --aksen-2: var(--navy-2); --aksen-muda: #e8eaf5; }
+    .kelas-card.navy { --aksen: var(--navy); --aksen-2: var(--navy-2); --aksen-muda: #e8eaf5; }
 </style>
 
 <div class="kelas-hero">
@@ -139,23 +181,33 @@
 
 <div class="card">
     <form method="GET" class="toolbar kelas-toolbar">
-        <input type="search" name="q" value="{{ $filter['q'] }}" class="input grow" placeholder="Cari nama kelas…" style="text-align:center">
         <select name="jurusan_id" class="input" style="width:auto" onchange="this.form.submit()">
-            <option value="">Semua jurusan</option>
+            <option value="">Semua Jurusan</option>
             @foreach ($daftarJurusan as $j)
                 <option value="{{ $j->id }}" @selected($filter['jurusan_id'] == $j->id)>{{ $j->nama }}</option>
             @endforeach
         </select>
+
         <select name="tingkat_id" class="input" style="width:auto" onchange="this.form.submit()">
-            <option value="">Semua tingkat</option>
+            <option value="">Semua Tingkat</option>
             @foreach ($daftarTingkat as $t)
                 <option value="{{ $t->id }}" @selected($filter['tingkat_id'] == $t->id)>Kelas {{ $t->romawi }}</option>
             @endforeach
         </select>
-        <button class="btn btn-navy">@include('admin.partials.icon', ['name' => 'search']) Cari</button>
+
+        <input type="search" name="q" value="{{ $filter['q'] }}" class="input grow" placeholder="Cari nama kelas…">
+
+        <button type="submit" class="btn btn-navy">
+            @include('admin.partials.icon', ['name' => 'search']) Cari
+        </button>
+
         @if ($adaFilter)
             <a href="{{ route('guru.dashboard') }}" class="btn">Reset</a>
         @endif
+
+        <a href="{{ route('guru.kelas.create') }}" class="btn btn-primary btn-tambah-kelas">
+            @include('admin.partials.icon', ['name' => 'plus']) Tambah Kelas
+        </a>
     </form>
 
     @if ($kelas->isEmpty())
@@ -165,7 +217,11 @@
                 Tidak ada kelas yang cocok.
             @else
                 Belum ada kelas.
-                <div style="margin-top:12px"><a href="{{ route('guru.kelas.create') }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Tambah Kelas</a></div>
+                <div style="margin-top:12px">
+                    <a href="{{ route('guru.kelas.create') }}" class="btn btn-primary">
+                        @include('admin.partials.icon', ['name' => 'plus']) Tambah Kelas
+                    </a>
+                </div>
             @endif
         </div>
     @else
@@ -185,6 +241,7 @@
                                 <span class="jurusan">{{ $k->jurusan?->nama ?? '-' }}</span>
                             </div>
                         </a>
+
                         <div class="kaki">
                             <span class="siswa">@include('admin.partials.icon', ['name' => 'users']) <b>{{ $k->siswa_count }}</b> siswa</span>
                             <div style="display:flex;gap:6px;align-items:center">
