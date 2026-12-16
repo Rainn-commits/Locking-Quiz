@@ -14,7 +14,7 @@ class Question extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['prompt', 'image_path', 'sort_order', 'points'];
+    protected $fillable = ['prompt', 'image_path', 'sort_order', 'points', 'explanation'];
 
     protected $appends = ['image_url'];
     protected $hidden = ['explanation'];

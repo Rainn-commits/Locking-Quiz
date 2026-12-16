@@ -276,8 +276,6 @@ $opsiBerubah = $opsiLama !== $opsiBaru;
 DB::transaction(function () use ($soal, $data, $opsi, $opsiBerubah, $request) {
     $perubahan = ['prompt' => trim($data['prompt'])];
 
-    // Hanya disentuh bila form mengirim kolomnya, supaya alasan tidak terhapus
-    // oleh form lama yang belum punya isian alasan.
     if ($request->has('explanation')) {
         $perubahan['explanation'] = filled($data['explanation'] ?? null)
             ? trim($data['explanation'])
@@ -286,7 +284,6 @@ DB::transaction(function () use ($soal, $data, $opsi, $opsiBerubah, $request) {
 
     $soal->update($perubahan);
 
-    // Pilihan hanya dibuat ulang kalau isinya memang berubah.
     if (! $opsiBerubah) {
         return;
     }
@@ -315,9 +312,18 @@ DB::transaction(function () use ($soal, $data, $opsi, $opsiBerubah, $request) {
 
     public function template()
     {
-        $isi = "soal,a,b,c,d,e,jawaban,poin,alasan\n"
-        ."\"Berapa hasil 2 + 2?\",3,4,5,6,,B,1,\"Dua ditambah dua sama dengan empat.\"\n"
-        ."Ibu kota Indonesia adalah...,Bandung,Jakarta,Surabaya,Medan,,B,2,Jakarta adalah ibu kota negara Indonesia.\n";
+        $baris = [
+            ['Soal', 'Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D', 'Jawaban Benar', 'Poin', 'Pembahasan'],
+            ['Contoh 1: Berapa hasil 2 + 2?', '3', '4', '5', '6', 'B', '1', 'Dua ditambah dua sama dengan empat.'],
+            ['Contoh 2: Ibu kota Indonesia adalah...', 'Bandung', 'Surabaya', 'Jakarta', 'Medan', 'C', '2', 'Jakarta adalah ibu kota negara Indonesia.'],
+            ['Contoh 3: Planet terdekat dari Matahari adalah...', 'Merkurius', 'Venus', 'Bumi', 'Mars', 'A', '', ''],
+        ];
+
+        $isi = "\xEF\xBB\xBF";
+        foreach ($baris as $kolom) {
+            $isi .= implode(';', array_map(fn ($k) => '"'.str_replace('"', '""', $k).'"', $kolom))."\r\n";
+        }
+
         return response($isi, 200, [
             'Content-Type'        => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="template-soal.csv"',

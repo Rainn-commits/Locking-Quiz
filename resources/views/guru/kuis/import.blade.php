@@ -138,18 +138,15 @@
                 <li>Simpan sebagai <b>CSV</b>, lalu unggah di sebelah kiri.</li>
             </ol>
             <p>Isi tiap kolom:</p>
-            <p>Baris pertama berisi judul kolom:</p>
-            <code class="code">soal,a,b,c,d,e,jawaban,poin,alasan</code>
             <ul>
                 <li><b>Soal</b>: teks pertanyaan.</li>
                 <li><b>Pilihan A sampai D</b>: isi minimal 2 pilihan, sisanya boleh dikosongkan.</li>
                 <li><b>Jawaban Benar</b>: cukup satu huruf, misalnya <b>B</b>. Huruf itu harus pilihan yang terisi.</li>
                 <li><b>Poin</b> (boleh dikosongkan): bobot soal 1–100. Kalau kosong, soal bernilai 1 poin.</li>
-                <li><b>alasan</b> (opsional): penjelasan kenapa jawabannya benar, maksimal 2000 karakter. Siswa melihatnya di pembahasan.</li>
+                <li><b>Pembahasan</b> (boleh dikosongkan): penjelasan kenapa jawabannya benar, maksimal 2000 karakter.</li>
             </ul>
-           <p class="muted">Judul kolom lain juga diterima: <b>Pertanyaan</b>, <b>Opsi_A</b>–<b>Opsi_E</b>, <b>Jawaban_Benar</b>, <b>Pembahasan</b> atau <b>Penjelasan</b> (untuk alasan). Kolom tambahan seperti No_Soal diabaikan.</p>
-            <p class="muted">CSV dari Excel (pemisah <b>;</b>) juga bisa dipakai. Kalau ada satu baris yang salah, tidak ada soal yang disimpan.</p>
-            <p class="muted">Kalau satu baris salah, tidak ada soal yang disimpan, dan kamu akan diberi tahu baris mana yang bermasalah. Kolom lain seperti Pembahasan diabaikan.</p>
+            <p class="muted">Pilihan hanya <b>A sampai D</b>. CSV lama yang kolom E-nya terisi akan ditolak.</p>
+            <p class="muted">Kalau satu baris salah, tidak ada soal yang disimpan, dan kamu akan diberi tahu baris mana yang bermasalah. Kolom lain seperti No atau File Gambar diabaikan.</p>
             <p class="muted">Judul kolom lama (<b>soal,a,b,c,d,jawaban,poin</b>) dan CSV dengan pemisah koma atau titik koma tetap diterima.</p>
             <a href="{{ route('guru.kuis.template') }}" class="btn btn-navy btn-block">
                 @include('admin.partials.icon', ['name' => 'download']) Unduh Template CSV
@@ -292,7 +289,8 @@
                 const jawab = (r[col('jawaban')] || '').trim().toLowerCase();
                 const opsi = huruf.filter(h => col(h) >= 0 && (r[col(h)] || '').trim() !== '');
                 const alasan = col('alasan') >= 0 ? (r[col('alasan')] || '').trim() : '';
-                const ok = (r[col('soal')] || '').trim() !== '' && opsi.length >= 2 && opsi.includes(jawab) && alasan.length <= 2000;
+                const adaE = col('e') >= 0 && (r[col('e')] || '').trim() !== '';
+                const ok = (r[col('soal')] || '').trim() !== '' && opsi.length >= 2 && opsi.includes(jawab) && alasan.length <= 2000 && !adaE;
                 if (!ok) salah++;
                 const chips = opsi.map(h =>
                     `<span class="opsi ${h === jawab ? 'benar' : ''}"><b>${h.toUpperCase()}</b> ${esc(r[col(h)].trim())}</span>`

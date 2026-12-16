@@ -238,13 +238,21 @@
                 </div>
             </div>
 
-            <div class="field">
-                <label for="explanation">Alasan / Pembahasan <span class="muted">(opsional)</span></label>
-                <span class="hint">Ditampilkan ke siswa di halaman pembahasan, setelah jadwal kuis berakhir. Jelaskan kenapa jawaban yang benar itu benar.</span>
-                <textarea id="explanation" name="explanation" rows="4" maxlength="2000"
-                          class="input @error('explanation') is-invalid @enderror"
-                          placeholder="Contoh: Lawan dari kata rajin adalah malas.">{{ old('explanation', $soal->explanation) }}</textarea>
-                @error('explanation') <span class="error">{{ $message }}</span> @enderror
+            <div class="card" style="margin-top:18px">
+                <div class="card-body">
+                    <div class="blok-judul">
+                        <span class="bulat">@include('admin.partials.icon', ['name' => 'book'])</span>
+                        <h3>Pembahasan</h3>
+                    </div>
+                    <p style="margin:-4px 0 12px;font-size:13px;color:var(--abu);line-height:1.6">Jelaskan kenapa jawaban yang benar itu benar. Siswa melihatnya di halaman pembahasan setelah waktu ujian kelasnya berakhir. Kalau soal diimpor dari CSV, isian ini otomatis terisi dari kolom Pembahasan.</p>
+                    <div class="field" style="margin-bottom:0">
+                        <textarea id="explanation" name="explanation" rows="4" maxlength="2000" aria-label="Pembahasan"
+                                  class="input teks-soal @error('explanation') is-invalid @enderror"
+                                  style="min-height:110px"
+                                  placeholder="Contoh: Subjek &quot;she&quot; dalam simple present memakai kata kerja berakhiran -es.">{{ old('explanation', $soal->explanation) }}</textarea>
+                        @error('explanation') <span class="error">{{ $message }}</span> @enderror
+                    </div>
+                </div>
             </div>
         </div>
 
