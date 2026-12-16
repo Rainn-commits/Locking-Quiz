@@ -98,4 +98,24 @@ class KelasController extends Controller
 
         return redirect()->route('guru.dashboard')->with('success', "Kelas \"{$kelas->nama}\" diperbarui.");
     }
+
+    public function destroy(Request $request, Kelas $kelas)
+    {
+        if ($alasan = $kelas->alasanTidakBisaDihapus()) {
+            return redirect()->route('guru.dashboard')->with('error', $alasan);
+        }
+
+        $id = $kelas->id;
+        $nama = $kelas->nama;
+        $gambar = $kelas->image_path;
+        $kelas->delete();
+
+        if ($gambar) {
+            Storage::disk('public')->delete($gambar);
+        }
+
+        AuditLog::record($request->user(), 'delete_kelas', 'kelas', $id, $request->ip());
+
+        return redirect()->route('guru.dashboard')->with('success', "Kelas \"{$nama}\" dihapus.");
+    }
 }

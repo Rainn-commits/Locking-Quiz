@@ -66,6 +66,7 @@ Route::prefix('guru')->name('guru.')->group(function () {
         Route::post('kelas', [Guru\KelasController::class, 'store'])->name('kelas.store');
         Route::get('kelas/{kelas}/edit', [Guru\KelasController::class, 'edit'])->name('kelas.edit');
         Route::put('kelas/{kelas}', [Guru\KelasController::class, 'update'])->name('kelas.update');
+        Route::delete('kelas/{kelas}', [Guru\KelasController::class, 'destroy'])->name('kelas.destroy');
         Route::resource('mapel', Guru\MapelController::class)->except('show')
             ->parameters(['mapel' => 'mapel']);
         Route::get('kuis', [Guru\QuizController::class, 'index'])->name('kuis.index');

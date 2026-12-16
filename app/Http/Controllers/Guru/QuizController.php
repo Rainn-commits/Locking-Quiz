@@ -20,7 +20,6 @@ class QuizController extends Controller
         $kuis = $request->user()->quizzes()
             ->withCount('questions')
             ->with('kelas:kelas.id,kelas.nama')
-            // Dari halaman kelas: hanya kuis yang ditujukan untuk kelas itu.
             ->when($kelas, fn ($query) => $query->whereHas('kelas', fn ($k) => $k->whereKey($kelas->id)))
             ->when($q !== '', fn ($query) => $query->whereRaw('LOWER(title) LIKE ?', ['%' . mb_strtolower($q) . '%']))
             ->latest()
@@ -33,6 +32,7 @@ class QuizController extends Controller
             'kuis'         => $kuis,
             'q'            => $q,
             'kelas'        => $kelas,
+            'kelasBisaDihapus' => $kelas && $kelas->alasanTidakBisaDihapus() === null,
             'daftarStatus' => self::STATUS,
             'tanpaKelas'   => $tanpaKelas,
         ]);

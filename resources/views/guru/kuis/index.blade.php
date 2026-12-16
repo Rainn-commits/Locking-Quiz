@@ -6,6 +6,14 @@
 
 @section('actions')
     <a href="{{ route('guru.dashboard') }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Pilih Kelas</a>
+    @if ($kelasBisaDihapus ?? false)
+        <form method="POST" action="{{ route('guru.kelas.destroy', $kelas) }}" class="inline"
+              data-konfirmasi="Hapus kelas &quot;{{ $kelas->nama }}&quot;?">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn btn-danger" title="Hapus kelas" aria-label="Hapus kelas {{ $kelas->nama }}">@include('admin.partials.icon', ['name' => 'trash']) Hapus Kelas</button>
+        </form>
+    @endif
     <a href="{{ route('guru.kuis.create', array_filter(['kelas_id' => $kelas?->id])) }}" class="btn btn-primary">@include('admin.partials.icon', ['name' => 'plus']) Buat Kuis</a>
 @endsection
 
