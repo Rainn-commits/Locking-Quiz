@@ -7,7 +7,7 @@
 @section('subheading', $kuis->title . ' · ' . $kuis->subject)
 
 @section('actions')
-    <a href="{{ route('guru.kuis.show', $kuis) }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali ke Kuis</a>
+    <a href="{{ route('guru.kuis.show', $kuis) }}" class="btn" data-pindah>@include('admin.partials.icon', ['name' => 'back']) Kembali ke Kuis</a>
 @endsection
 
 @section('content')
@@ -90,6 +90,19 @@
     .samping .card-body { display: flex; flex-direction: column; gap: 14px; }
     .poin-input { font-size: 22px; font-weight: 700; text-align: center; }
     .samping .tombol-simpan { width: 100%; }
+    /* Penanda ada perubahan yang belum disimpan */
+    .catatan-simpan { display: none; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: #a46b00;
+        background: var(--kuning-muda); border-radius: 10px; padding: 8px 10px; }
+    .catatan-simpan::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
+    .ada-perubahan .catatan-simpan { display: flex; }
+    .ada-perubahan .tombol-utama { box-shadow: 0 0 0 4px rgba(244, 132, 111, .25); }
+    .nomor-soal .no { position: relative; }
+    .nomor-soal .no.belum-simpan::after { content: ""; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px;
+        border-radius: 50%; background: #f59e0b; border: 2px solid #fff; }
+    .ps-aksi { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+    .ps-aksi .btn { width: 100%; padding: 12px 16px; border-radius: 999px; font-size: 14.5px; font-weight: 700; justify-content: center; }
+    .ps-simpan { background: var(--koral); color: #fff; }
+    .ps-buang { background: var(--merah-muda); color: var(--merah); }
     .tips { font-size: 12px; color: var(--abu); line-height: 1.6; margin: 0; padding-left: 18px; }
 </style>
 
@@ -119,9 +132,12 @@
     </div>
 </div>
 
-<form method="POST" enctype="multipart/form-data" novalidate
+<form method="POST" enctype="multipart/form-data" novalidate id="form-soal"
+      data-ada-error="{{ $errors->any() ? '1' : '0' }}"
       action="{{ $edit ? route('guru.soal.update', [$kuis, $soal]) : route('guru.soal.store', $kuis) }}">
     @csrf
+    {{-- Diisi saat guru memilih "Simpan & Pindah": setelah disimpan, langsung ke halaman ini --}}
+    <input type="hidden" name="lanjut_ke" id="lanjut-ke" value="">
     @if ($edit) @method('PUT') @endif
 
     <div class="soal-grid">
@@ -267,9 +283,12 @@
                     @error('points') <span class="error">{{ $message }}</span> @enderror
                 </div>
 
-                <button type="submit" class="btn btn-primary tombol-simpan">
-                    @include('admin.partials.icon', ['name' => 'check']) {{ $edit ? 'Simpan Perubahan' : 'Simpan Soal' }}
-                </button>
+                <div class="kotak-simpan" id="kotak-simpan" style="display:flex;flex-direction:column;gap:10px">
+                    <span class="catatan-simpan">Ada perubahan belum disimpan</span>
+                    <button type="submit" class="btn btn-primary tombol-simpan tombol-utama">
+                        @include('admin.partials.icon', ['name' => 'check']) Simpan Soal No. {{ $nomor }}
+                    </button>
+                </div>
                 @if ($edit)
                     <button type="submit" form="hapus-soal" class="btn btn-danger tombol-simpan">
                         @include('admin.partials.icon', ['name' => 'trash']) Hapus Soal
@@ -294,6 +313,21 @@
         <input type="hidden" name="kembali" value="editor">
     </form>
 @endif
+
+<div class="kf-overlay kf-tipe-peringatan" id="ps-overlay" role="dialog" aria-modal="true" aria-labelledby="ps-judul" hidden>
+    <div class="kf-modal">
+        <div class="kf-ikon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18h.01"/></svg>
+        </div>
+        <h3 id="ps-judul">Soal No. {{ $nomor }} belum disimpan</h3>
+        <p>Perubahan di soal ini akan hilang kalau kamu pindah tanpa menyimpan.</p>
+        <div class="ps-aksi">
+            <button type="button" class="btn ps-simpan" id="ps-simpan">Simpan &amp; Pindah</button>
+            <button type="button" class="btn ps-buang" id="ps-buang">Buang Perubahan</button>
+            <button type="button" class="btn kf-batal" id="ps-batal">Batal</button>
+        </div>
+    </div>
+</div>
 
 <script>
     (function () {
@@ -337,6 +371,86 @@
             if (pratinjau) {
                 pratinjau.querySelector('[data-batal-pilih]').addEventListener('click', kosongkan);
             }
+        });
+
+        var form = document.getElementById('form-soal');
+        var kotakSimpan = document.getElementById('kotak-simpan');
+        var nomorAktif = jalur ? jalur.querySelector('.no.aktif') : null;
+        var overlay = document.getElementById('ps-overlay');
+        var tujuan = null, sedangKirim = false;
+
+        function potret() {
+            var isi = [];
+            new FormData(form).forEach(function (nilai, kunci) {
+                if (kunci === '_token' || kunci === '_method' || kunci === 'lanjut_ke') return;
+                isi.push(kunci + '=' + (nilai instanceof File ? (nilai.name ? 'file:' + nilai.name + ':' + nilai.size : '') : nilai));
+            });
+            return isi.join('&');
+        }
+
+        var awal = potret();
+        var adaError = form.dataset.adaError === '1';
+
+        function adaPerubahan() { return adaError || potret() !== awal; }
+
+        function perbaruiTanda() {
+            var berubah = adaPerubahan();
+            kotakSimpan.classList.toggle('ada-perubahan', berubah);
+            if (nomorAktif) nomorAktif.classList.toggle('belum-simpan', berubah);
+        }
+
+        form.addEventListener('input', perbaruiTanda);
+        form.addEventListener('change', perbaruiTanda);
+        document.querySelectorAll('[data-batal-pilih]').forEach(function (b) {
+            b.addEventListener('click', function () { setTimeout(perbaruiTanda, 0); });
+        });
+        form.addEventListener('submit', function () { sedangKirim = true; });
+        var formHapus = document.getElementById('hapus-soal');
+        if (formHapus) formHapus.addEventListener('submit', function () { sedangKirim = true; });
+        perbaruiTanda();
+
+        function bukaModal(href) {
+            tujuan = href;
+            overlay.hidden = false;
+            requestAnimationFrame(function () { overlay.classList.add('buka'); });
+            document.body.style.overflow = 'hidden';
+            document.getElementById('ps-simpan').focus();
+        }
+        function tutupModal() {
+            overlay.classList.remove('buka');
+            setTimeout(function () { overlay.hidden = true; }, 180);
+            document.body.style.overflow = '';
+            tujuan = null;
+        }
+
+        document.querySelectorAll('#jalur-soal a, a[data-pindah]').forEach(function (a) {
+            a.addEventListener('click', function (e) {
+                if (!adaPerubahan() || a.classList.contains('aktif')) return;
+                e.preventDefault();
+                bukaModal(a.href);
+            });
+        });
+
+        document.getElementById('ps-simpan').addEventListener('click', function () {
+            document.getElementById('lanjut-ke').value = tujuan;
+            tutupModal();
+            sedangKirim = true;
+            form.requestSubmit ? form.requestSubmit() : form.submit();
+        });
+        document.getElementById('ps-buang').addEventListener('click', function () {
+            var ke = tujuan;
+            sedangKirim = true;
+            tutupModal();
+            window.location.href = ke;
+        });
+        document.getElementById('ps-batal').addEventListener('click', tutupModal);
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) tutupModal(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !overlay.hidden) tutupModal(); });
+
+        window.addEventListener('beforeunload', function (e) {
+            if (sedangKirim || !adaPerubahan()) return;
+            e.preventDefault();
+            e.returnValue = '';
         });
     })();
 </script>

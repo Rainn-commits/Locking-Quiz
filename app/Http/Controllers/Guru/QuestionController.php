@@ -69,6 +69,10 @@ class QuestionController extends Controller
 
         $nomor = $quiz->questions()->count();
 
+        if ($ke = $this->tujuanLanjut($request, $quiz)) {
+            return redirect()->to($ke)->with('success', "Soal nomor {$nomor} disimpan.");
+        }
+
         return redirect()->route('guru.soal.create', $quiz)
             ->with('success', "Soal nomor {$nomor} disimpan. Lanjut isi soal nomor " . ($nomor + 1) . '.');
     }
@@ -118,6 +122,10 @@ class QuestionController extends Controller
 
             AuditLog::record($request->user(), 'update_soal', 'questions', $question->id, $request->ip());
         });
+
+        if ($ke = $this->tujuanLanjut($request, $quiz)) {
+            return redirect()->to($ke)->with('success', 'Soal sebelumnya berhasil disimpan.');
+        }
 
         return redirect()->route('guru.soal.edit', [$quiz, $question])->with('success', 'Soal berhasil diperbarui.');
     }
@@ -252,6 +260,23 @@ class QuestionController extends Controller
     /**
      * @return array<int, array{id: ?int, text: ?string, image_url: ?string, remove_image: bool}>
      */
+
+    private function tujuanLanjut(Request $request, Quiz $quiz): ?string
+    {
+        $ke = (string) $request->input('lanjut_ke', '');
+        if ($ke === '') {
+            return null;
+        }
+
+        $path = '/' . ltrim((string) parse_url($ke, PHP_URL_PATH), '/');
+        $kuis = '/' . ltrim((string) parse_url(route('guru.kuis.show', $quiz), PHP_URL_PATH), '/');
+
+        $boleh = $path === $kuis
+            || preg_match('#^' . preg_quote($kuis, '#') . '/soal/(create|\d+/edit)$#', $path) === 1;
+
+        return $boleh ? url($path) : null;
+    }
+
     private function navigasi(Quiz $quiz, ?Question $aktif): array
     {
         $daftar = $quiz->questions()->orderBy('sort_order')->orderBy('id')->get(['id', 'points']);
