@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SaveAttemptAnswerRequest;
 use App\Models\Question;
 use App\Models\Quiz;
+use App\Models\User;
 use App\Models\QuizAttempt;
 use App\Models\QuizAttemptAnswer;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,9 @@ class QuizAttemptController extends Controller
 {
     public function start(Request $request, Quiz $quiz): JsonResponse
     {
-        abort_unless($quiz->bisaDikerjakanSekarangOleh($request->user()), 404);
+        $user = $request->user();
+
+        abort_unless($quiz->bisaDikerjakanSekarangOleh($user), 404);
 
         $totalQuestions = $quiz->questions()->count();
 
@@ -25,33 +28,50 @@ class QuizAttemptController extends Controller
             return response()->json(['message' => 'Quiz belum memiliki soal.'], 422);
         }
 
-        $active = $request->user()->attempts()
-            ->where('quiz_id', $quiz->id)
-            ->whereNull('submitted_at')
-            ->latest('id')
-            ->first();
+        return DB::transaction(function () use ($user, $quiz, $totalQuestions): JsonResponse {
+            // Kunci baris user supaya dua request "mulai" bersamaan diproses berurutan.
+            User::whereKey($user->id)->lockForUpdate()->first();
 
-        if ($active && ! $this->isExpired($active)) {
-            return response()->json([
-                'message' => 'Attempt masih berjalan.',
-                'attempt' => $active,
+            $active = $user->attempts()
+                ->where('quiz_id', $quiz->id)
+                ->whereNull('submitted_at')
+                ->latest('id')
+                ->first();
+
+            if ($active && ! $this->isExpired($active)) {
+                return response()->json([
+                    'message' => 'Attempt masih berjalan.',
+                    'attempt' => $active,
+                ]);
+            }
+
+            if ($active) {
+                $this->finalize($active);
+            }
+
+            $sudahLulus = $user->attempts()
+                ->where('quiz_id', $quiz->id)
+                ->where('is_passed', true)
+                ->exists();
+
+            if ($sudahLulus) {
+                return response()->json([
+                    'message'    => 'Kamu sudah lulus kuis ini, jadi tidak bisa mengulang.',
+                    'sudah_lulus' => true,
+                ], 409);
+            }
+
+            $attempt = $user->attempts()->create([
+                'quiz_id' => $quiz->id,
+                'started_at' => now(),
+                'total_questions' => $totalQuestions,
             ]);
-        }
 
-        if ($active) {
-            $this->finalize($active);
-        }
-
-        $attempt = $request->user()->attempts()->create([
-            'quiz_id' => $quiz->id,
-            'started_at' => now(),
-            'total_questions' => $totalQuestions,
-        ]);
-
-        return response()->json([
-            'message' => 'Attempt dimulai.',
-            'attempt' => $attempt,
-        ], 201);
+            return response()->json([
+                'message' => 'Attempt dimulai.',
+                'attempt' => $attempt,
+            ], 201);
+        });
     }
 
     public function show(Request $request, QuizAttempt $attempt): JsonResponse
@@ -69,24 +89,26 @@ class QuizAttemptController extends Controller
             ], 422);
         }
 
-        $quiz = $attempt->quiz;
+        // $quiz = $attempt->quiz;
 
-        $questions = $quiz->questions()
-            ->with(['options' => fn ($query) => $query->select('id', 'question_id', 'option_text', 'image_path', 'sort_order')
-                ->orderBy('sort_order')->orderBy('id')])
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
+        // $questions = $quiz->questions()
+        //     ->with(['options' => fn ($query) => $query->select('id', 'question_id', 'option_text', 'image_path', 'sort_order')
+        //         ->orderBy('sort_order')->orderBy('id')])
+        //     ->orderBy('sort_order')
+        //     ->orderBy('id')
+        //     ->get();
 
-        $acak = fn (int $id): int => crc32($attempt->id . ':' . $id);
+        // $acak = fn (int $id): int => crc32($attempt->id . ':' . $id);
 
-        if ($quiz->shuffle_questions) {
-            $questions = $questions->sortBy(fn (Question $q) => $acak($q->id))->values();
-        }
+        // if ($quiz->shuffle_questions) {
+        //     $questions = $questions->sortBy(fn (Question $q) => $acak($q->id))->values();
+        // }
 
-        if ($quiz->shuffle_options) {
-            $questions->each(fn (Question $q) => $q->setRelation('options', $q->options->sortBy(fn ($o) => $acak($o->id))->values()));
-        }
+        // if ($quiz->shuffle_options) {
+        //     $questions->each(fn (Question $q) => $q->setRelation('options', $q->options->sortBy(fn ($o) => $acak($o->id))->values()));
+        // }
+
+        $questions = $this->soalUrut($attempt);
 
         $selected = $attempt->answers()->pluck('question_option_id', 'question_id');
 
@@ -273,4 +295,87 @@ class QuizAttemptController extends Controller
             'submitted_at' => $attempt->submitted_at,
         ];
     }
+
+    private function soalUrut(QuizAttempt $attempt, bool $denganKunci = false)
+{
+    $quiz = $attempt->quiz;
+    $kolom = ['id', 'question_id', 'option_text', 'image_path', 'sort_order'];
+
+    if ($denganKunci) {
+        $kolom[] = 'is_correct';
+    }
+
+    $questions = $quiz->questions()
+        ->with(['options' => fn ($q) => $q->select($kolom)->orderBy('sort_order')->orderBy('id')])
+        ->orderBy('sort_order')
+        ->orderBy('id')
+        ->get();
+
+    $acak = fn (int $id): int => crc32($attempt->id . ':' . $id);
+
+    if ($quiz->shuffle_questions) {
+        $questions = $questions->sortBy(fn (Question $q) => $acak($q->id))->values();
+    }
+
+    if ($quiz->shuffle_options) {
+        $questions->each(fn (Question $q) => $q->setRelation(
+            'options',
+            $q->options->sortBy(fn ($o) => $acak($o->id))->values()
+        ));
+    }
+
+    return $questions;
+}
+
+    public function review(Request $request, QuizAttempt $attempt): JsonResponse
+{
+    $this->ensureOwner($request, $attempt);
+
+    if ($this->isExpired($attempt)) {
+        $this->finalize($attempt);
+    }
+
+    $attempt->refresh();
+
+    if (! $attempt->submitted_at) {
+        return response()->json(['message' => 'Attempt belum dikumpulkan.'], 422);
+    }
+
+    $quiz = $attempt->quiz;
+
+    if (! $quiz->pembahasanTerbukaUntuk($request->user())) {
+        $akhir = $quiz->jadwalUntukKelas(Quiz::kelasIdSiswa($request->user()))['end_at'];
+
+        return response()->json([
+            'message'    => 'Pembahasan dibuka setelah jadwal kuis berakhir.',
+            'dibuka_pada' => $akhir?->format('Y-m-d H:i:s'),
+        ], 403);
+    }
+
+    $selected = $attempt->answers()->pluck('question_option_id', 'question_id');
+
+    return response()->json([
+        'result' => $this->resultPayload($attempt),
+        'questions' => $this->soalUrut($attempt, true)->map(function (Question $q) use ($selected): array {
+            $benar = $q->options->firstWhere('is_correct', true)?->id;
+            $dipilih = $selected->get($q->id);
+
+            return [
+                'id' => $q->id,
+                'prompt' => $q->prompt,
+                'image_url' => $q->image_url,
+                'points' => max(1, (int) $q->points),
+                'selected_option_id' => $dipilih,
+                'correct_option_id' => $benar,
+                'is_correct' => $dipilih !== null && $dipilih === $benar,
+                'explanation' => filled($q->explanation) ? $q->explanation : null,
+                'options' => $q->options->map(fn ($o): array => [
+                    'id' => $o->id,
+                    'text' => $o->option_text,
+                    'image_url' => $o->image_url,
+                ])->values(),
+            ];
+        })->values(),
+    ]);
+}
 }

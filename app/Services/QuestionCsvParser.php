@@ -100,15 +100,26 @@ class QuestionCsvParser
                 continue;
             }
 
-            $poin = $data['poin'] ?? '';
-            if ($poin === '') {
-                $poin = 1;
-            } elseif (! ctype_digit($poin) || (int) $poin < 1 || (int) $poin > 100) {
-                $errors[] = "Soal no. {$nomor}: poin \"{$poin}\" harus angka bulat 1–100.";
-                continue;
-            }
+           $poin = $data['poin'] ?? '';
+if ($poin === '') {
+    $poin = 1;
+} elseif (! ctype_digit($poin) || (int) $poin < 1 || (int) $poin > 100) {
+    $errors[] = "Soal no. {$nomor}: poin \"{$poin}\" harus angka bulat 1–100.";
+    continue;
+}
 
-            $questions[] = ['prompt' => $prompt, 'options' => $options, 'points' => (int) $poin];
+$alasan = $data['alasan'] ?? '';
+if (mb_strlen($alasan) > 2000) {
+    $errors[] = "Soal no. {$nomor}: alasan maksimal 2000 karakter.";
+    continue;
+}
+
+        $questions[] = [
+            'prompt'      => $prompt,
+            'options'     => $options,
+            'points'      => (int) $poin,
+            'explanation' => $alasan === '' ? null : $alasan,
+        ];
         }
 
         return ['questions' => $questions, 'errors' => $errors];
@@ -120,6 +131,8 @@ class QuestionCsvParser
         'pilihan_a' => 'a', 'pilihan_b' => 'b', 'pilihan_c' => 'c', 'pilihan_d' => 'd', 'pilihan_e' => 'e',
         'jawaban_benar' => 'jawaban', 'kunci' => 'jawaban', 'kunci_jawaban' => 'jawaban', 'answer' => 'jawaban',
         'points' => 'poin', 'bobot' => 'poin', 'skor' => 'poin',
+        'pembahasan' => 'alasan', 'penjelasan' => 'alasan',
+        'explanation' => 'alasan', 'alasan_jawaban' => 'alasan',
     ];
 
     private function namaKolom(mixed $judul): string

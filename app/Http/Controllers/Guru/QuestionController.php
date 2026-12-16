@@ -29,6 +29,7 @@ class QuestionController extends Controller
         'correct.required'         => 'Pilih satu jawaban yang benar.',
         'points.integer'           => 'Poin soal harus berupa angka bulat.',
         'points.between'           => 'Poin soal harus antara 1 dan 100.',
+        'explanation.max'          => 'Alasan maksimal 2000 karakter.',
     ];
 
     public function create(Quiz $quiz)
@@ -52,8 +53,9 @@ class QuestionController extends Controller
 
         DB::transaction(function () use ($request, $quiz, $data, $options) {
             $soal = $quiz->questions()->create([
-                'prompt'     => $data['prompt'],
-                'points'     => (int) ($data['points'] ?? 1),
+                'prompt'      => $data['prompt'],
+                'explanation' => $this->alasan($data),
+                'points'      => (int) ($data['points'] ?? 1),
                 'image_path' => $request->hasFile('image')
                     ? $request->file('image')->store('questions', 'public')
                     : null,
@@ -99,14 +101,16 @@ class QuestionController extends Controller
         DB::transaction(function () use ($request, $question, $data, $options) {
             $question->prompt = $data['prompt'];
             $question->points = (int) ($data['points'] ?? $question->points ?? 1);
-
+            if ($request->has('explanation')) {
+                $question->explanation = $this->alasan($data);
+            }
             if ($request->hasFile('image')) {
                 $this->deleteImage($question);
                 $question->image_path = $request->file('image')->store('questions', 'public');
             } elseif ($request->boolean('remove_image')) {
                 $this->deleteImage($question);
                 $question->image_path = null;
-            }
+            } 
 
             $question->save();
 
@@ -151,6 +155,8 @@ class QuestionController extends Controller
             'options.*.remove_image' => ['nullable', 'boolean'],
             'correct'                => ['required', 'integer', 'between:0,' . (self::MAX_OPTIONS - 1)],
             'points'                 => ['nullable', 'integer', 'between:1,100'],
+            'points'                 => ['nullable', 'integer', 'between:1,100'],
+            'explanation'            => ['nullable', 'string', 'max:2000'],
         ], self::PESAN);
 
         $existing = $question ? $question->options()->get()->keyBy('id') : collect();
@@ -234,6 +240,13 @@ class QuestionController extends Controller
         if ($question->image_path) {
             Storage::disk('public')->delete($question->image_path);
         }
+    }
+
+    private function alasan(array $data): ?string
+    {
+        $alasan = trim((string) ($data['explanation'] ?? ''));
+
+        return $alasan !== '' ? $alasan : null;
     }
 
     /**

@@ -20,6 +20,21 @@ class CekKodeAkses
             return response()->json(['message' => 'Kuis tidak ditemukan.'], 404);
         }
 
+        if ($quiz && $request->user()) {
+            $aktif = $request->user()->attempts()
+                ->where('quiz_id', $quiz->id)
+                ->whereNull('submitted_at')
+                ->latest('id')
+                ->first();
+
+            $menit = $quiz->duration_minutes;
+            $masihBerjalan = $aktif && ($menit === null || $aktif->started_at->copy()->addMinutes($menit)->isFuture());
+
+            if ($masihBerjalan) {
+                return $next($request);
+            }
+        }
+
         if ($quiz && filled($quiz->access_code)) {
             $kode = mb_strtoupper(trim((string) $request->input('kode_akses', '')));
 

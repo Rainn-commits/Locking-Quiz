@@ -17,6 +17,7 @@ class Question extends Model
     protected $fillable = ['prompt', 'image_path', 'sort_order', 'points'];
 
     protected $appends = ['image_url'];
+    protected $hidden = ['explanation'];
 
     protected static function booted(): void
     {

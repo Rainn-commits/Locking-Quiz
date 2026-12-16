@@ -128,6 +128,7 @@ Route::middleware(['auth:sanctum', 'role:siswa'])->prefix('siswa')->group(functi
     Route::post('attempts/{attempt}/answers', [QuizAttemptController::class, 'saveAnswer'])->middleware(TolakSiswaTerkunci::class);
     Route::post('attempts/{attempt}/submit', [QuizAttemptController::class, 'submit'])->middleware(TolakSiswaTerkunci::class);
     Route::get('attempts/{attempt}/result', [QuizAttemptController::class, 'result']);
+    Route::get('attempts/{attempt}/review', [QuizAttemptController::class, 'review']);
 
     Route::post('kode-akses', [KodeAksesController::class, 'cari'])->middleware('throttle:10,1,siswa-kuis');
     Route::post('attempts/{attempt}/violations', [PelanggaranController::class, 'store'])->middleware('throttle:30,1,siswa-pelanggaran');

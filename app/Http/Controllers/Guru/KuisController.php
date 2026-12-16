@@ -181,10 +181,11 @@ class KuisController extends Controller
 
             foreach ($hasil['questions'] as $item) {
                 $soal = $quiz->questions()->create([
-                    'prompt'     => $item['prompt'],
-                    'points'     => $item['points'] ?? 1,
-                    'sort_order' => $urutan++,
-                ]);
+                'prompt'      => $item['prompt'],
+                'explanation' => $item['explanation'] ?? null,
+                'points'      => $item['points'] ?? 1,
+                'sort_order'  => $urutan++,
+            ]);
 
                 foreach ($item['options'] as $i => $opsi) {
                     $soal->options()->create([
@@ -221,10 +222,12 @@ class KuisController extends Controller
             'options'   => ['required', 'array', 'size:4'],
             'options.*' => ['nullable', 'string', 'max:255'],
             'correct'   => ['required', 'integer', 'between:0,3'],
+            'explanation' => ['nullable', 'string', 'max:2000'],
         ], [
             'prompt.required'  => 'Teks soal wajib diisi.',
             'options.*.max'    => 'Pilihan jawaban maksimal 255 karakter.',
             'correct.required' => 'Pilih jawaban yang benar.',
+            'explanation.max' => 'Alasan maksimal 2000 karakter.',
         ]);
 
         $opsi = collect($data['options'])
@@ -240,19 +243,44 @@ class KuisController extends Controller
             return back()->withInput()->withErrors(['correct' => 'Jawaban benar harus dipilih dari pilihan yang terisi.']);
         }
 
-        DB::transaction(function () use ($soal, $data, $opsi) {
-            $soal->update(['prompt' => trim($data['prompt'])]);
+        $opsiLama = $soal->options()->orderBy('sort_order')->orderBy('id')->get()
+    ->map(fn ($o) => [(string) $o->option_text, (bool) $o->is_correct])
+    ->all();
 
-            $soal->options()->delete();
-            foreach ($opsi as $urutan => $o) {
-                $soal->options()->create([
-                    'option_text' => $o['text'],
-                    'is_correct'  => $o['index'] === (int) $data['correct'],
-                    'sort_order'  => $urutan,
-                ]);
-            }
-        });
+$opsiBaru = $opsi
+    ->map(fn ($o) => [$o['text'], $o['index'] === (int) $data['correct']])
+    ->all();
 
+$opsiBerubah = $opsiLama !== $opsiBaru;
+
+DB::transaction(function () use ($soal, $data, $opsi, $opsiBerubah, $request) {
+    $perubahan = ['prompt' => trim($data['prompt'])];
+
+    // Hanya disentuh bila form mengirim kolomnya, supaya alasan tidak terhapus
+    // oleh form lama yang belum punya isian alasan.
+    if ($request->has('explanation')) {
+        $perubahan['explanation'] = filled($data['explanation'] ?? null)
+            ? trim($data['explanation'])
+            : null;
+    }
+
+    $soal->update($perubahan);
+
+    // Pilihan hanya dibuat ulang kalau isinya memang berubah.
+    if (! $opsiBerubah) {
+        return;
+    }
+
+    $soal->options()->delete();
+    foreach ($opsi as $urutan => $o) {
+        $soal->options()->create([
+            'option_text' => $o['text'],
+            'is_correct'  => $o['index'] === (int) $data['correct'],
+            'sort_order'  => $urutan,
+        ]);
+    }
+});
+       
         return redirect()->route('guru.kuis.import', $quiz)->with('success', 'Soal berhasil diperbarui.');
     }
 
@@ -267,18 +295,9 @@ class KuisController extends Controller
 
     public function template()
     {
-        $baris = [
-            ['Soal', 'Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D', 'Jawaban Benar', 'Poin'],
-            ['Contoh 1: Berapa hasil 2 + 2?', '3', '4', '5', '6', 'B', '1'],
-            ['Contoh 2: Ibu kota Indonesia adalah...', 'Bandung', 'Surabaya', 'Jakarta', 'Medan', 'C', '2'],
-            ['Contoh 3: Planet terdekat dari Matahari adalah...', 'Merkurius', 'Venus', 'Bumi', 'Mars', 'A', ''],
-        ];
-
-        $isi = "\xEF\xBB\xBF";
-        foreach ($baris as $kolom) {
-            $isi .= implode(';', array_map(fn ($k) => '"'.str_replace('"', '""', $k).'"', $kolom))."\r\n";
-        }
-
+        $isi = "soal,a,b,c,d,e,jawaban,poin,alasan\n"
+        ."\"Berapa hasil 2 + 2?\",3,4,5,6,,B,1,\"Dua ditambah dua sama dengan empat.\"\n"
+        ."Ibu kota Indonesia adalah...,Bandung,Jakarta,Surabaya,Medan,,B,2,Jakarta adalah ibu kota negara Indonesia.\n";
         return response($isi, 200, [
             'Content-Type'        => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="template-soal.csv"',

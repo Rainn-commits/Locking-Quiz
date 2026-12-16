@@ -23,12 +23,14 @@
             @csrf
             @method('PUT')
 
-            <div class="field">
-                <label for="prompt">Pertanyaan</label>
-                <textarea id="prompt" name="prompt" rows="4" class="input @error('prompt') is-invalid @enderror"
-                          placeholder="Tulis pertanyaan di sini" required>{{ old('prompt', $soal->prompt) }}</textarea>
-                @error('prompt') <span class="error">{{ $message }}</span> @enderror
-            </div>
+         <div class="field">
+            <label for="explanation">Alasan / Pembahasan <span class="muted">(opsional)</span></label>
+            <span class="hint">Ditampilkan ke siswa di halaman pembahasan, setelah jadwal kuis berakhir. Jelaskan kenapa jawaban yang benar itu benar.</span>
+            <textarea id="explanation" name="explanation" rows="4" maxlength="2000"
+                    class="input @error('explanation') is-invalid @enderror"
+                    placeholder="Contoh: Lawan dari kata rajin adalah malas.">{{ old('explanation', $soal->explanation) }}</textarea>
+            @error('explanation') <span class="error">{{ $message }}</span> @enderror
+        </div>
 
             <div class="field">
                 <label>Pilihan Jawaban</label>

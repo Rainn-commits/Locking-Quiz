@@ -181,4 +181,12 @@ class Quiz extends Model
 
         return $id ? (int) $id : null;
     }
+
+    public function pembahasanTerbukaUntuk(User $siswa): bool
+    {
+        $akhir = $this->jadwalUntukKelas(self::kelasIdSiswa($siswa))['end_at'];
+
+        // Kuis tanpa batas akhir: pembahasan terbuka begitu attempt dikumpulkan.
+        return $akhir === null || $akhir->isPast();
+    }
 }

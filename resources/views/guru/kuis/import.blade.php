@@ -75,6 +75,10 @@
 
 .btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
 .preview th:nth-child(2), .preview td:nth-child(2) { width: 38%; }
+.soal-alasan {
+    margin: 10px 0 0; padding: 8px 12px; border-radius: 10px;
+    background: var(--ungu-muda); font-size: 13.5px; white-space: pre-line;
+}
 </style>
 
 @if (session('csv_errors'))
@@ -134,12 +138,17 @@
                 <li>Simpan sebagai <b>CSV</b>, lalu unggah di sebelah kiri.</li>
             </ol>
             <p>Isi tiap kolom:</p>
+            <p>Baris pertama berisi judul kolom:</p>
+            <code class="code">soal,a,b,c,d,e,jawaban,poin,alasan</code>
             <ul>
                 <li><b>Soal</b>: teks pertanyaan.</li>
                 <li><b>Pilihan A sampai D</b>: isi minimal 2 pilihan, sisanya boleh dikosongkan.</li>
                 <li><b>Jawaban Benar</b>: cukup satu huruf, misalnya <b>B</b>. Huruf itu harus pilihan yang terisi.</li>
                 <li><b>Poin</b> (boleh dikosongkan): bobot soal 1–100. Kalau kosong, soal bernilai 1 poin.</li>
+                <li><b>alasan</b> (opsional): penjelasan kenapa jawabannya benar, maksimal 2000 karakter. Siswa melihatnya di pembahasan.</li>
             </ul>
+           <p class="muted">Judul kolom lain juga diterima: <b>Pertanyaan</b>, <b>Opsi_A</b>–<b>Opsi_E</b>, <b>Jawaban_Benar</b>, <b>Pembahasan</b> atau <b>Penjelasan</b> (untuk alasan). Kolom tambahan seperti No_Soal diabaikan.</p>
+            <p class="muted">CSV dari Excel (pemisah <b>;</b>) juga bisa dipakai. Kalau ada satu baris yang salah, tidak ada soal yang disimpan.</p>
             <p class="muted">Kalau satu baris salah, tidak ada soal yang disimpan, dan kamu akan diberi tahu baris mana yang bermasalah. Kolom lain seperti Pembahasan diabaikan.</p>
             <p class="muted">Judul kolom lama (<b>soal,a,b,c,d,jawaban,poin</b>) dan CSV dengan pemisah koma atau titik koma tetap diterima.</p>
             <a href="{{ route('guru.kuis.template') }}" class="btn btn-navy btn-block">
@@ -182,6 +191,7 @@
                             </form>
                         </div>
                     </div>
+
                     <div class="opsi-list">
                         @foreach ($soal->options as $i => $opsi)
                             <span class="opsi {{ $opsi->is_correct ? 'benar' : '' }}">
@@ -190,6 +200,9 @@
                             </span>
                         @endforeach
                     </div>
+                    @if (filled($soal->explanation))
+    <p class="soal-alasan"><b>Alasan:</b> {{ $soal->explanation }}</p>
+@endif
                 </li>
             @endforeach
         </ol>
@@ -258,6 +271,7 @@
                 pilihan_a: 'a', pilihan_b: 'b', pilihan_c: 'c', pilihan_d: 'd', pilihan_e: 'e',
                 jawaban_benar: 'jawaban', kunci: 'jawaban', kunci_jawaban: 'jawaban', answer: 'jawaban',
                 points: 'poin', bobot: 'poin', skor: 'poin',
+                pembahasan: 'alasan', penjelasan: 'alasan', explanation: 'alasan', alasan_jawaban: 'alasan',
             };
             const header = (rows.shift() || []).map(h => {
                 const n = h.replace(/^\uFEFF/, '').trim().toLowerCase().replace(/[\s-]+/g, '_');
@@ -277,15 +291,16 @@
             body.innerHTML = rows.map((r, i) => {
                 const jawab = (r[col('jawaban')] || '').trim().toLowerCase();
                 const opsi = huruf.filter(h => col(h) >= 0 && (r[col(h)] || '').trim() !== '');
-                const adaE = col('e') >= 0 && (r[col('e')] || '').trim() !== '';
-                const ok = (r[col('soal')] || '').trim() !== '' && opsi.length >= 2 && opsi.includes(jawab) && !adaE;
+                const alasan = col('alasan') >= 0 ? (r[col('alasan')] || '').trim() : '';
+                const ok = (r[col('soal')] || '').trim() !== '' && opsi.length >= 2 && opsi.includes(jawab) && alasan.length <= 2000;
                 if (!ok) salah++;
                 const chips = opsi.map(h =>
                     `<span class="opsi ${h === jawab ? 'benar' : ''}"><b>${h.toUpperCase()}</b> ${esc(r[col(h)].trim())}</span>`
                 ).join(' ');
                 return `<tr class="${ok ? '' : 'row-salah'}">
                     <td class="muted">${i + 1}</td>
-                    <td>${esc((r[col('soal')] || '').trim()) || '<i class="error">kosong</i>'}</td>
+                    <td>${esc((r[col('soal')] || '').trim()) || '<i class="error">kosong</i>'}
+    ${alasan ? '<div class="muted" style="font-size:12.5px;margin-top:4px">Alasan: ' + esc(alasan) + '</div>' : ''}</td>
                     <td><div class="opsi-list">${chips}</div></td>
                     <td>${ok ? '<span class="badge badge-hijau">' + jawab.toUpperCase() + '</span>'
                              : '<span class="badge badge-merah">Periksa</span>'}</td>

@@ -42,6 +42,11 @@ class Siswa extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function kelas(): BelongsTo
+    {
+        return $this->belongsTo(Kelas::class, 'kelas_id');
+    }
+
     public function jurusan(): BelongsTo
     {
         return $this->belongsTo(Jurusan::class);
@@ -52,10 +57,7 @@ class Siswa extends Model
         return $this->belongsTo(TingkatKelas::class, 'tingkat_id');
     }
 
-    public function kelas(): BelongsTo
-    {
-        return $this->belongsTo(Kelas::class);
-    }
+    
 
     public function attempts(): HasMany
     {
