@@ -65,7 +65,7 @@ class GuruPanelOptionImageTest extends TestCase
                 1 => ['id' => $b->id, 'text' => 'B revisi'],
             ] + $this->blank(),
             'correct' => 1,
-        ])->assertRedirect(route('guru.kuis.show', $quiz));
+        ])->assertRedirect(route('guru.soal.edit', [$quiz, $question]));
 
         $this->assertSame($path, $a->fresh()->image_path);
         $this->diskPublik()->assertExists($path);
@@ -147,7 +147,7 @@ class GuruPanelOptionImageTest extends TestCase
                 1 => ['text' => '', 'image' => UploadedFile::fake()->image('kucing.png')],
             ] + $this->blank(),
             'correct' => 1,
-        ])->assertRedirect(route('guru.kuis.show', $quiz));
+        ])->assertRedirect(route('guru.soal.create', $quiz));
 
         $options = Question::firstWhere('prompt', 'Mana gambar kucing?')->options()->orderBy('sort_order')->get();
         $this->assertCount(2, $options);

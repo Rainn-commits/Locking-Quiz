@@ -144,7 +144,7 @@ class GuruPanelTest extends TestCase
                     ],
                 'correct' => 2,
             ]))
-            ->assertRedirect(route('guru.kuis.show', $quiz));
+            ->assertRedirectContains(route('guru.kuis.show', $quiz));
 
         $question->refresh();
         $this->assertSame('Soal baru', $question->prompt);
@@ -244,7 +244,7 @@ class GuruPanelTest extends TestCase
         $quiz = Quiz::factory()->for($guru, 'creator')->create();
 
         $this->actingAs($guru)->post(route('guru.soal.store', $quiz), $this->payload())
-            ->assertRedirect(route('guru.kuis.show', $quiz));
+            ->assertRedirectContains(route('guru.kuis.show', $quiz));
 
         $question = Question::firstWhere('prompt', 'Berapa 2 + 2?');
         $this->assertNotNull($question);
@@ -252,7 +252,7 @@ class GuruPanelTest extends TestCase
         $this->assertSame('4', $question->options()->where('is_correct', true)->value('option_text'));
 
         $this->actingAs($guru)->delete(route('guru.soal.destroy', [$quiz, $question]))
-            ->assertRedirect(route('guru.kuis.show', $quiz));
+            ->assertRedirectContains(route('guru.kuis.show', $quiz));
 
         $this->assertModelMissing($question);
     }

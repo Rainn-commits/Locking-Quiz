@@ -41,7 +41,7 @@ class QuestionController extends Controller
             'opsi'    => $this->formOptions(null),
             'correct' => old('correct'),
             'max'     => self::MAX_OPTIONS,
-        ]);
+        ] + $this->navigasi($quiz, null));
     }
 
     public function store(Request $request, Quiz $quiz)
@@ -65,7 +65,10 @@ class QuestionController extends Controller
             AuditLog::record($request->user(), 'create_soal', 'questions', $soal->id, $request->ip());
         });
 
-        return redirect()->route('guru.kuis.show', $quiz)->with('success', 'Soal berhasil ditambahkan.');
+        $nomor = $quiz->questions()->count();
+
+        return redirect()->route('guru.soal.create', $quiz)
+            ->with('success', "Soal nomor {$nomor} disimpan. Lanjut isi soal nomor " . ($nomor + 1) . '.');
     }
 
     public function edit(Quiz $quiz, Question $question)
@@ -83,7 +86,7 @@ class QuestionController extends Controller
             'opsi'    => $this->formOptions($question),
             'correct' => old('correct', $correct === false ? null : $correct),
             'max'     => self::MAX_OPTIONS,
-        ]);
+        ] + $this->navigasi($quiz, $question));
     }
 
     public function update(Request $request, Quiz $quiz, Question $question)
@@ -112,7 +115,7 @@ class QuestionController extends Controller
             AuditLog::record($request->user(), 'update_soal', 'questions', $question->id, $request->ip());
         });
 
-        return redirect()->route('guru.kuis.show', $quiz)->with('success', 'Soal berhasil diperbarui.');
+        return redirect()->route('guru.soal.edit', [$quiz, $question])->with('success', 'Soal berhasil diperbarui.');
     }
 
     public function destroy(Request $request, Quiz $quiz, Question $question)
@@ -125,7 +128,11 @@ class QuestionController extends Controller
 
         AuditLog::record($request->user(), 'delete_soal', 'questions', $id, $request->ip());
 
-        return redirect()->route('guru.kuis.show', $quiz)->with('success', 'Soal berhasil dihapus.');
+        $tujuan = $request->input('kembali') === 'editor'
+            ? route('guru.soal.create', $quiz)
+            : route('guru.kuis.show', $quiz);
+
+        return redirect()->to($tujuan)->with('success', 'Soal berhasil dihapus.');
     }
 
     /**
@@ -232,6 +239,14 @@ class QuestionController extends Controller
     /**
      * @return array<int, array{id: ?int, text: ?string, image_url: ?string, remove_image: bool}>
      */
+    private function navigasi(Quiz $quiz, ?Question $aktif): array
+    {
+        $daftar = $quiz->questions()->orderBy('sort_order')->orderBy('id')->get(['id', 'points']);
+        $nomor = $aktif ? $daftar->search(fn ($q) => $q->id === $aktif->id) + 1 : $daftar->count() + 1;
+
+        return ['daftarSoal' => $daftar, 'nomor' => $nomor];
+    }
+
     private function formOptions(?Question $question): array
     {
         $existing = $question

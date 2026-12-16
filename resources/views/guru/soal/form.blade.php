@@ -2,104 +2,252 @@
 
 @php $edit = $soal->exists; @endphp
 
-@section('title', $edit ? 'Edit Soal' : 'Tambah Soal')
-@section('heading', $edit ? 'Edit Soal' : 'Tambah Soal')
+@section('title', ($edit ? 'Soal Nomor ' : 'Tambah Soal Nomor ') . $nomor)
+@section('heading', $edit ? 'Soal Nomor ' . $nomor : 'Tambah Soal Nomor ' . $nomor)
 @section('subheading', $kuis->title . ' · ' . $kuis->subject)
 
 @section('actions')
-    <a href="{{ route('guru.kuis.show', $kuis) }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali</a>
+    <a href="{{ route('guru.kuis.show', $kuis) }}" class="btn">@include('admin.partials.icon', ['name' => 'back']) Kembali ke Kuis</a>
 @endsection
 
 @section('content')
+<style>
+    .nomor-soal { display: flex; align-items: center; gap: 8px; }
+    .nomor-soal .geser { flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--garis);
+        background: #fff; color: var(--abu); display: grid; place-items: center; cursor: pointer; padding: 0; }
+    .nomor-soal .geser:hover { background: var(--ungu-muda); color: var(--ungu-tua); }
+    .nomor-soal .geser svg { width: 16px; height: 16px; }
+    .nomor-soal .jalur { display: flex; gap: 8px; overflow-x: auto; scroll-behavior: smooth; padding: 4px 2px; flex: 1; scrollbar-width: thin; }
+    .nomor-soal .no { flex-shrink: 0; min-width: 42px; height: 42px; padding: 0 10px; border-radius: 12px;
+        display: grid; place-items: center; font-weight: 600; text-decoration: none;
+        border: 1.5px solid var(--garis); background: #fff; color: var(--teks); transition: background .15s, border-color .15s; }
+    .nomor-soal .no:hover { border-color: var(--ungu); background: var(--ungu-muda); text-decoration: none; }
+    .nomor-soal .no.aktif { background: var(--ungu-tua); border-color: var(--ungu-tua); color: #fff; }
+    .nomor-soal .no.tambah { border-style: dashed; color: var(--ungu-tua); }
+    .nomor-soal .no.tambah.aktif { border-style: solid; color: #fff; }
+    .nomor-soal .no svg { width: 18px; height: 18px; }
+    .nomor-info { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .nomor-info h3 { margin: 0; font-size: 15px; }
+
+    .soal-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+    @media (max-width: 980px) { .soal-grid { grid-template-columns: 1fr; } }
+    .blok-judul { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .blok-judul .bulat { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+        background: var(--ungu-muda); color: var(--ungu-tua); font-weight: 700; font-size: 13px; }
+    .blok-judul h3 { margin: 0; font-size: 15px; }
+    .blok-judul .hint { margin-left: auto; color: var(--abu); font-size: 12px; }
+    textarea.teks-soal { min-height: 130px; font-size: 15px; line-height: 1.6; resize: vertical; }
+
+    .unggah { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px dashed var(--garis);
+        border-radius: 12px; background: var(--latar); cursor: pointer; transition: border-color .15s, background .15s; }
+    .unggah:hover { border-color: var(--ungu); background: var(--ungu-muda); }
+    .unggah .ikon-unggah { width: 36px; height: 36px; border-radius: 10px; background: #fff; color: var(--ungu-tua);
+        display: grid; place-items: center; flex-shrink: 0; }
+    .unggah .ikon-unggah svg { width: 18px; height: 18px; }
+    .unggah b { display: block; font-size: 13px; }
+    .unggah span { font-size: 12px; color: var(--abu); }
+    .unggah input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .unggah.kecil { padding: 8px 10px; gap: 10px; }
+    .unggah.kecil .ikon-unggah { width: 28px; height: 28px; }
+    .gambar-lama { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .gambar-lama img { max-width: 160px; max-height: 110px; border-radius: 10px; border: 1px solid var(--garis); object-fit: cover; }
+
+    .opsi { border: 1.5px solid var(--garis); border-radius: 14px; padding: 12px 14px; margin-top: 10px;
+        transition: border-color .15s, background .15s; }
+    .opsi:has(input[type=radio]:checked) { border-color: var(--hijau); background: var(--hijau-muda); }
+    .opsi-baris { display: flex; align-items: center; gap: 12px; }
+    .opsi .huruf { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+        font-weight: 700; background: var(--ungu-muda); color: var(--ungu-tua); }
+    .opsi:has(input[type=radio]:checked) .huruf { background: var(--hijau); color: #fff; }
+    .opsi .input { background: #fff; }
+    .pilih-benar { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer;
+        padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+        border: 1.5px solid var(--garis); background: #fff; color: var(--abu); }
+    .pilih-benar input { accent-color: var(--hijau); margin: 0; }
+    .opsi:has(input[type=radio]:checked) .pilih-benar { border-color: var(--hijau); color: var(--hijau); }
+    .opsi-gambar { margin: 10px 0 0 46px; display: flex; flex-direction: column; gap: 6px; }
+
+    .samping .card-body { display: flex; flex-direction: column; gap: 14px; }
+    .poin-input { font-size: 22px; font-weight: 700; text-align: center; }
+    .samping .tombol-simpan { width: 100%; }
+    .tips { font-size: 12px; color: var(--abu); line-height: 1.6; margin: 0; padding-left: 18px; }
+</style>
+
 @if ($kuis->status === 'published')
     <div class="alert alert-info">Kuis ini sudah dipublikasikan. Perubahan pada soal langsung berlaku untuk siswa.</div>
 @endif
 
-<div class="card" style="max-width:760px">
+<div class="card" style="margin-bottom:18px">
     <div class="card-body">
-        <form method="POST" enctype="multipart/form-data" novalidate
-              action="{{ $edit ? route('guru.soal.update', [$kuis, $soal]) : route('guru.soal.store', $kuis) }}">
-            @csrf
-            @if ($edit) @method('PUT') @endif
-
-            <div class="field">
-                <label for="prompt">Teks Soal</label>
-                <textarea id="prompt" name="prompt" rows="4" class="input @error('prompt') is-invalid @enderror"
-                          placeholder="Tulis pertanyaan di sini…" required>{{ old('prompt', $soal->prompt) }}</textarea>
-                @error('prompt') <span class="error">{{ $message }}</span> @enderror
-            </div>
-
-            <div class="field">
-                <label for="image">Gambar Soal (opsional)</label>
-                @if ($edit && $soal->image_url)
-                    <img src="{{ $soal->image_url }}" alt="Gambar soal saat ini" style="max-width:280px;border-radius:8px">
-                    <label class="checkbox">
-                        <input type="checkbox" name="remove_image" value="1" {{ old('remove_image') ? 'checked' : '' }}> Hapus gambar ini
-                    </label>
-                    <span class="hint">Pilih file baru di bawah untuk mengganti gambar.</span>
-                @endif
-                <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp"
-                       class="input @error('image') is-invalid @enderror">
-                <span class="hint">Format jpg, png, atau webp. Maksimal 2 MB.</span>
-                @error('image') <span class="error">{{ $message }}</span> @enderror
-            </div>
-
-            <div class="field" style="max-width:220px">
-                <label for="points">Poin Soal</label>
-                <input id="points" name="points" type="number" min="1" max="100" step="1" required
-                       class="input @error('points') is-invalid @enderror"
-                       value="{{ old('points', $soal->points ?? 1) }}">
-                <span class="hint">Soal yang lebih sulit bisa diberi poin lebih besar. Nilai akhir tetap 0–100.</span>
-                @error('points') <span class="error">{{ $message }}</span> @enderror
-            </div>
-
-            <div class="field">
-                <label>Pilihan Jawaban</label>
-                <span class="hint">Setiap pilihan boleh berisi teks, gambar, atau keduanya. Isi minimal dua pilihan (maksimal {{ $max }}) dan tandai satu jawaban yang benar. Pilihan tanpa teks dan tanpa gambar diabaikan.</span>
-
-                @foreach ($opsi as $i => $o)
-                    @php $huruf = chr(65 + $i); @endphp
-                    <div style="border:1px solid var(--garis);border-radius:12px;padding:12px;margin-top:8px">
-                        <div style="display:flex;align-items:center;gap:10px">
-                            <b style="width:18px">{{ $huruf }}</b>
-                            @if ($o['id'])
-                                <input type="hidden" name="options[{{ $i }}][id]" value="{{ $o['id'] }}">
-                            @endif
-                            <input name="options[{{ $i }}][text]" value="{{ $o['text'] }}" maxlength="255"
-                                   class="input @error('options.' . $i . '.text') is-invalid @enderror"
-                                   placeholder="Teks pilihan {{ $huruf }}" aria-label="Teks pilihan {{ $huruf }}">
-                            <label class="checkbox label-benar" style="white-space:nowrap">
-                                <input type="radio" name="correct" value="{{ $i }}" @checked((string) $correct === (string) $i)> 
-                                <span>Benar</span>
-                            </label>
-                        </div>
-
-                        <div style="margin:10px 0 0 28px;display:flex;flex-direction:column;gap:6px">
-                            @if ($o['image_url'])
-                                <img src="{{ $o['image_url'] }}" alt="Gambar pilihan {{ $huruf }} saat ini" style="max-width:200px;border-radius:8px">
-                                <label class="checkbox">
-                                    <input type="checkbox" name="options[{{ $i }}][remove_image]" value="1" @checked($o['remove_image'])> Hapus gambar pilihan ini
-                                </label>
-                            @endif
-                            <input type="file" name="options[{{ $i }}][image]" accept=".jpg,.jpeg,.png,.webp"
-                                   class="input @error('options.' . $i . '.image') is-invalid @enderror"
-                                   aria-label="Gambar pilihan {{ $huruf }}">
-                            <span class="hint">{{ $o['image_url'] ? 'Pilih file baru untuk mengganti gambar pilihan ini.' : 'Gambar pilihan (opsional), jpg/png/webp maks. 2 MB.' }}</span>
-                            @error('options.' . $i . '.text') <span class="error">{{ $message }}</span> @enderror
-                            @error('options.' . $i . '.image') <span class="error">{{ $message }}</span> @enderror
-                        </div>
-                    </div>
+        <div class="nomor-info">
+            <h3>Nomor Soal</h3>
+            <span class="badge badge-ungu">{{ $daftarSoal->count() }} soal · Total {{ $daftarSoal->sum(fn ($s) => max(1, (int) $s->points)) }} poin</span>
+        </div>
+        <div class="nomor-soal">
+            <button type="button" class="geser" data-geser="-1" aria-label="Geser ke kiri">@include('admin.partials.icon', ['name' => 'back'])</button>
+            <div class="jalur" id="jalur-soal">
+                @foreach ($daftarSoal as $n => $q)
+                    <a href="{{ route('guru.soal.edit', [$kuis, $q->id]) }}"
+                       class="no {{ $edit && $soal->id === $q->id ? 'aktif' : '' }}"
+                       title="Soal {{ $n + 1 }} · {{ max(1, (int) $q->points) }} poin">{{ $n + 1 }}</a>
                 @endforeach
-
-                @error('options') <span class="error">{{ $message }}</span> @enderror
-                @error('correct') <span class="error">{{ $message }}</span> @enderror
+                <a href="{{ route('guru.soal.create', $kuis) }}" class="no tambah {{ $edit ? '' : 'aktif' }}"
+                   title="Tambah soal baru" aria-label="Tambah soal baru">@include('admin.partials.icon', ['name' => 'plus'])</a>
             </div>
-
-            <div class="form-actions">
-                <a href="{{ route('guru.kuis.show', $kuis) }}" class="btn">Batal</a>
-                <button type="submit" class="btn btn-primary">{{ $edit ? 'Simpan Perubahan' : 'Tambah Soal' }}</button>
-            </div>
-        </form>
+            <button type="button" class="geser" data-geser="1" aria-label="Geser ke kanan" style="transform:scaleX(-1)">@include('admin.partials.icon', ['name' => 'back'])</button>
+        </div>
     </div>
 </div>
+
+<form method="POST" enctype="multipart/form-data" novalidate
+      action="{{ $edit ? route('guru.soal.update', [$kuis, $soal]) : route('guru.soal.store', $kuis) }}">
+    @csrf
+    @if ($edit) @method('PUT') @endif
+
+    <div class="soal-grid">
+        <div>
+            <div class="card" style="margin-bottom:18px">
+                <div class="card-body">
+                    <div class="blok-judul">
+                        <span class="bulat">{{ $nomor }}</span>
+                        <h3>Pertanyaan</h3>
+                    </div>
+                    <div class="field">
+                        <textarea id="prompt" name="prompt" aria-label="Teks soal" class="input teks-soal @error('prompt') is-invalid @enderror"
+                                  placeholder="Tulis pertanyaan di sini…" required>{{ old('prompt', $soal->prompt) }}</textarea>
+                        @error('prompt') <span class="error">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="field" style="margin-bottom:0">
+                        @if ($edit && $soal->image_url)
+                            <div class="gambar-lama">
+                                <img src="{{ $soal->image_url }}" alt="Gambar soal saat ini">
+                                <label class="checkbox">
+                                    <input type="checkbox" name="remove_image" value="1" {{ old('remove_image') ? 'checked' : '' }}> Hapus gambar ini
+                                </label>
+                            </div>
+                        @endif
+                        <label class="unggah">
+                            <span class="ikon-unggah">@include('admin.partials.icon', ['name' => 'image'])</span>
+                            <span>
+                                <b data-nama-file>{{ $edit && $soal->image_url ? 'Ganti gambar soal' : 'Tambah gambar soal (opsional)' }}</b>
+                                <span>jpg, png, atau webp · maksimal 2 MB</span>
+                            </span>
+                            <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp">
+                        </label>
+                        @error('image') <span class="error">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <div class="blok-judul">
+                        <span class="bulat">@include('admin.partials.icon', ['name' => 'list'])</span>
+                        <h3>Pilihan Jawaban</h3>
+                        <span class="hint">Isi minimal 2 (maksimal {{ $max }}), klik "Benar" pada jawaban yang tepat</span>
+                    </div>
+
+                    @foreach ($opsi as $i => $o)
+                        @php $huruf = chr(65 + $i); @endphp
+                        <div class="opsi">
+                            <div class="opsi-baris">
+                                <span class="huruf">{{ $huruf }}</span>
+                                @if ($o['id'])
+                                    <input type="hidden" name="options[{{ $i }}][id]" value="{{ $o['id'] }}">
+                                @endif
+                                <input name="options[{{ $i }}][text]" value="{{ $o['text'] }}" maxlength="255"
+                                       class="input @error('options.' . $i . '.text') is-invalid @enderror"
+                                       placeholder="Tulis pilihan {{ $huruf }}" aria-label="Teks pilihan {{ $huruf }}">
+                                <label class="pilih-benar">
+                                    <input type="radio" name="correct" value="{{ $i }}" @checked((string) $correct === (string) $i)>
+                                    Benar
+                                </label>
+                            </div>
+                            <div class="opsi-gambar">
+                                @if ($o['image_url'])
+                                    <div class="gambar-lama">
+                                        <img src="{{ $o['image_url'] }}" alt="Gambar pilihan {{ $huruf }} saat ini">
+                                        <label class="checkbox">
+                                            <input type="checkbox" name="options[{{ $i }}][remove_image]" value="1" @checked($o['remove_image'])> Hapus gambar
+                                        </label>
+                                    </div>
+                                @endif
+                                <label class="unggah kecil">
+                                    <span class="ikon-unggah">@include('admin.partials.icon', ['name' => 'image'])</span>
+                                    <span><b data-nama-file>{{ $o['image_url'] ? 'Ganti gambar pilihan ' . $huruf : 'Gambar pilihan ' . $huruf . ' (opsional)' }}</b></span>
+                                    <input type="file" name="options[{{ $i }}][image]" accept=".jpg,.jpeg,.png,.webp"
+                                           aria-label="Gambar pilihan {{ $huruf }}">
+                                </label>
+                                @error('options.' . $i . '.text') <span class="error">{{ $message }}</span> @enderror
+                                @error('options.' . $i . '.image') <span class="error">{{ $message }}</span> @enderror
+                            </div>
+                        </div>
+                    @endforeach
+
+                    @error('options') <span class="error" style="display:block;margin-top:10px">{{ $message }}</span> @enderror
+                    @error('correct') <span class="error" style="display:block;margin-top:10px">{{ $message }}</span> @enderror
+                </div>
+            </div>
+        </div>
+
+        <div class="card samping" style="position:sticky;top:20px">
+            <div class="card-body">
+                <div class="field" style="margin-bottom:0">
+                    <label for="points">Poin Soal</label>
+                    <input id="points" name="points" type="number" min="1" max="100" step="1" required
+                           class="input poin-input @error('points') is-invalid @enderror"
+                           value="{{ old('points', $soal->points ?? 1) }}">
+                    <span class="hint">1–100. Soal sulit boleh diberi poin lebih besar; nilai akhir tetap 0–100.</span>
+                    @error('points') <span class="error">{{ $message }}</span> @enderror
+                </div>
+
+                <button type="submit" class="btn btn-primary tombol-simpan">
+                    @include('admin.partials.icon', ['name' => 'check']) {{ $edit ? 'Simpan Perubahan' : 'Simpan Soal' }}
+                </button>
+                @if ($edit)
+                    <button type="submit" form="hapus-soal" class="btn btn-danger tombol-simpan">
+                        @include('admin.partials.icon', ['name' => 'trash']) Hapus Soal
+                    </button>
+                @endif
+
+                <ul class="tips">
+                    <li>Pilihan boleh berupa teks, gambar, atau keduanya.</li>
+                    <li>Pilihan yang kosong diabaikan.</li>
+                    @unless ($edit)<li>Setelah disimpan, form langsung siap untuk soal berikutnya.</li>@endunless
+                </ul>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if ($edit)
+    <form method="POST" action="{{ route('guru.soal.destroy', [$kuis, $soal]) }}" id="hapus-soal" class="inline"
+          data-konfirmasi="Hapus soal nomor {{ $nomor }}? Tindakan ini tidak bisa dibatalkan.">
+        @csrf
+        @method('DELETE')
+        <input type="hidden" name="kembali" value="editor">
+    </form>
+@endif
+
+<script>
+    (function () {
+        var jalur = document.getElementById('jalur-soal');
+        if (jalur) {
+            var aktif = jalur.querySelector('.aktif');
+            if (aktif) jalur.scrollLeft = aktif.offsetLeft - jalur.clientWidth / 2 + aktif.clientWidth / 2;
+            document.querySelectorAll('[data-geser]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    jalur.scrollBy({ left: Number(btn.dataset.geser) * jalur.clientWidth * 0.8 });
+                });
+            });
+        }
+        document.querySelectorAll('.unggah input[type=file]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                var label = input.closest('.unggah').querySelector('[data-nama-file]');
+                if (label && input.files.length) label.textContent = input.files[0].name;
+            });
+        });
+    })();
+</script>
 @endsection
