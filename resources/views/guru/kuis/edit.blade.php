@@ -11,7 +11,7 @@
 @section('content')
 <div class="card" style="max-width:760px">
     <div class="card-body">
-        <form method="POST" action="{{ route('guru.kuis.update', $quiz) }}" novalidate>
+        <form method="POST" action="{{ route('guru.kuis.update', $quiz) }}" enctype="multipart/form-data" novalidate>
             @csrf
             @method('PUT')
             <div class="field">
@@ -42,6 +42,22 @@
             <div class="field">
                 <label for="description">Deskripsi <span class="muted">(opsional)</span></label>
                 <textarea id="description" name="description" rows="3" class="input">{{ old('description', $quiz->description) }}</textarea>
+            </div>
+
+            <div class="field">
+                <label for="image">Banner Kuis <span class="muted">(opsional)</span></label>
+                @if ($quiz->image_url)
+                    <div style="margin-bottom:8px">
+                        <img src="{{ $quiz->image_url }}" alt="Banner {{ $quiz->title }}" style="width:100%;max-width:420px;height:160px;object-fit:cover;border-radius:10px;border:1px solid var(--garis)">
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px">
+                        <input type="checkbox" name="hapus_gambar" value="1" @checked(old('hapus_gambar'))> Hapus banner
+                    </label>
+                @endif
+                <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp"
+                       class="input @error('image') is-invalid @enderror">
+                <span class="hint">Opsional. JPG/PNG/WEBP, maks 2 MB.</span>
+                @error('image') <span class="error">{{ $message }}</span> @enderror
             </div>
 
             <div class="form-actions">

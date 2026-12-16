@@ -47,7 +47,7 @@
 <div class="buat-grid">
     <div class="card">
         <div class="card-body">
-            <form method="POST" action="{{ route('guru.kuis.store') }}" novalidate>
+            <form method="POST" action="{{ route('guru.kuis.store') }}" enctype="multipart/form-data" novalidate>
                 @csrf
                 <div class="field">
                     <label for="title">Judul Kuis</label>
@@ -80,6 +80,14 @@
                     <textarea id="description" name="description" rows="4" class="input"
                               placeholder="Contoh: Materi Bab 1 halaman 10–25. Kerjakan dengan jujur, kalkulator tidak diperbolehkan.">{{ old('description') }}</textarea>
                     <span class="hint">Deskripsi ikut dikirim ke aplikasi siswa, jadi bisa dipakai untuk petunjuk ulangan.</span>
+                </div>
+
+                <div class="field">
+                    <label for="image">Banner Kuis <span class="muted">(opsional)</span></label>
+                    <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp"
+                           class="input @error('image') is-invalid @enderror">
+                    <span class="hint">Opsional. JPG/PNG/WEBP, maks 2 MB. Ditampilkan sebagai banner kuis.</span>
+                    @error('image') <span class="error">{{ $message }}</span> @enderror
                 </div>
 
                 <div class="form-actions">

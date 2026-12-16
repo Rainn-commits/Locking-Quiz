@@ -23,6 +23,7 @@ class Quiz extends Model
     protected $fillable = [
         'title',
         'description',
+        'image_path',
         'subject',
         'status',
         'start_at',
@@ -33,7 +34,7 @@ class Quiz extends Model
         'shuffle_options',
     ];
 
-    protected $appends = ['subject_image_url', 'requires_access_code'];
+    protected $appends = ['subject_image_url', 'image_url', 'requires_access_code'];
 
     protected $hidden = ['access_code'];
 
@@ -54,6 +55,10 @@ class Quiz extends Model
     protected static function booted(): void
     {
         static::deleting(function (Quiz $quiz): void {
+            if ($quiz->image_path) {
+                Storage::disk('public')->delete($quiz->image_path);
+            }
+
             $quiz->questions()->with('options')->get()->each(function (Question $question): void {
                 if ($question->image_path) {
                     Storage::disk('public')->delete($question->image_path);
@@ -72,6 +77,13 @@ class Quiz extends Model
     protected function subjectImageUrl(): Attribute
     {
         return Attribute::get(fn (): ?string => Subject::imageUrlFor($this->subject));
+    }
+
+    protected function imageUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->image_path
+            ? Storage::disk('public')->url($this->image_path)
+            : null);
     }
 
     public function creator(): BelongsTo

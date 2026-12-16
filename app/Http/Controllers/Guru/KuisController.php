@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
+use Illuminate\Support\Facades\Storage;
 
 class KuisController extends Controller
 {
@@ -46,6 +47,7 @@ class KuisController extends Controller
             'title'       => ['required', 'string', 'max:255'],
             'subject'     => ['required', Rule::in(self::daftarMapel())],
             'description' => ['nullable', 'string'],
+            'image' =>['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'kelas_ids'   => ['required', 'array', 'min:1'],
             'kelas_ids.*' => ['integer', 'distinct', 'exists:kelas,id'],
         ], [
@@ -59,6 +61,11 @@ class KuisController extends Controller
 
         $kelasIds = $data['kelas_ids'];
         unset($data['kelas_ids']);
+
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('kuis', 'public');
+        }
+        unset($data['image'], $data['hapus_gambar']);
 
         $quiz = DB::transaction(function () use ($data, $kelasIds, $request) {
             $quiz = new Quiz($data);
@@ -95,6 +102,8 @@ class KuisController extends Controller
             'title'       => ['required', 'string', 'max:255'],
             'subject'     => ['required', Rule::in([...self::daftarMapel(), $quiz->subject])],
             'description' => ['nullable', 'string'],
+            'image'       => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'hapus_gambar'=> ['nullable', 'boolean'],
             'kelas_ids'   => ['required', 'array', 'min:1'],
             'kelas_ids.*' => ['integer', 'distinct', 'exists:kelas,id'],
         ], [
@@ -108,6 +117,17 @@ class KuisController extends Controller
 
         $kelasIds = $data['kelas_ids'];
         unset($data['kelas_ids']);
+        $hapusGambar = $request->boolean('hapus_gambar');
+        if ($request->hasFile('image')) {
+            if ($quiz->image_path) {
+                Storage::disk('public')->delete($quiz->image_path);
+            }
+            $data['image_path'] = $request->file('image')->store('kuis', 'public');
+        } elseif ($hapusGambar && $quiz->image_path) {
+            Storage::disk('public')->delete($quiz->image_path);
+            $data['image_path'] = null;
+        }
+        unset($data['image'], $data['hapus_gambar']);
 
         DB::transaction(function () use ($quiz, $data, $kelasIds) {
             $quiz->update($data);
