@@ -138,6 +138,8 @@ class RekapKuis
                     'kelas'    => $s->kelas_nama ?? null,
                     'jenis'    => QuizViolation::JENIS[$v->type] ?? $v->type,
                     'detail'   => $v->detail,
+                    'id'       => $v->id,
+                    'user_id'  => $v->user_id,
                 ];
             })
             ->when($this->kelasId, fn ($c) => $c->where('kelas_id', $this->kelasId))

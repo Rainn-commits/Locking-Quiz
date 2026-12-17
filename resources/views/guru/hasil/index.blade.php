@@ -103,7 +103,10 @@
 <div class="card pantau">
     <div class="card-head">
         <h2>Pantau Ujian</h2>
-        <span class="live" id="live"><i></i> <span id="live-teks">Diperbarui otomatis tiap 10 detik</span></span>
+        <div style="display:flex;gap:8px;align-items:center">
+            <button type="button" class="btn btn-sm" id="btn-suara" aria-pressed="true">Suara: aktif</button>
+            <span class="live" id="live"><i></i> <span id="live-teks">Diperbarui otomatis tiap 10 detik</span></span>
+        </div>
     </div>
     <div class="pantau-isi">
         <div>
@@ -246,10 +249,53 @@
     const liveTeks = document.getElementById('live-teks');
     let timer = null;
 
+    const keySuara = 'pantau-suara-{{ $kuis->id }}';
+    let suaraAktif = localStorage.getItem(keySuara) !== 'mati';
+    const btnSuara = document.getElementById('btn-suara');
+    const audioPeringatan = new Audio(@json(asset('sounds/peringatan.mp3')));
+    const audioTerkunci = new Audio(@json(asset('sounds/terkunci.mp3')));
+    audioPeringatan.preload = 'auto';
+    audioTerkunci.preload = 'auto';
+    let sudahInteraksi = false;
+    let inisialisasiPantau = true;
+    const seenViolationIds = new Set();
+    const seenLocked = new Set();
+
+    function setSuara(aktif) {
+        suaraAktif = aktif;
+        localStorage.setItem(keySuara, aktif ? 'aktif' : 'mati');
+        btnSuara.textContent = aktif ? 'Suara: aktif' : 'Suara: mati';
+        btnSuara.setAttribute('aria-pressed', String(aktif));
+    }
+    setSuara(suaraAktif);
+    btnSuara.addEventListener('click', () => {
+        sudahInteraksi = true;
+        setSuara(!suaraAktif);
+    });
+    ['click', 'keydown', 'touchstart'].forEach(ev =>
+        document.addEventListener(ev, () => { sudahInteraksi = true; }, { once: true, capture: true })
+    );
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const sisa = d => d === null ? 'tanpa batas' : (Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0') + ' lagi');
 
     function render(data) {
+        const violationIds = (data.pelanggaran_terbaru || []).map(v => v.id).filter(Boolean);
+        const lockedIds = (data.mengerjakan || []).filter(s => s.terkunci).map(s => s.user_id).filter(Boolean);
+        const adaPelanggaranBaru = violationIds.some(id => !seenViolationIds.has(id));
+        const adaTerkunciBaru = lockedIds.some(id => !seenLocked.has(id));
+        violationIds.forEach(id => seenViolationIds.add(id));
+        lockedIds.forEach(id => seenLocked.add(id));
+
+        if (!inisialisasiPantau && suaraAktif && sudahInteraksi) {
+            if (adaTerkunciBaru) {
+                audioTerkunci.currentTime = 0;
+                audioTerkunci.play().catch(() => {});
+            } else if (adaPelanggaranBaru) {
+                audioPeringatan.currentTime = 0;
+                audioPeringatan.play().catch(() => {});
+            }
+        }
+        inisialisasiPantau = false;
         Object.entries(data.ringkasan).forEach(([k, v]) => {
             document.querySelectorAll('[data-stat="' + k + '"]').forEach(el => el.textContent = v ?? '—');
         });

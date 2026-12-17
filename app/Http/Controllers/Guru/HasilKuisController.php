@@ -46,6 +46,7 @@ class HasilKuisController extends Controller
             'status_kuis' => $quiz->status,
             'ringkasan'   => $rekap->ringkasan($peserta),
             'mengerjakan' => $peserta->where('status', 'mengerjakan')->values()->map(fn ($p) => [
+                'user_id'     => $p->user_id,
                 'nama'        => $p->nama,
                 'nis'         => $p->nis,
                 'kelas'       => $p->kelas,
@@ -58,10 +59,12 @@ class HasilKuisController extends Controller
                 'buka_kunci_url' => $p->terkunci ? route('guru.kuis.hasil.buka-kunci', [$quiz, $p->user_id]) : null,
             ]),
             'pelanggaran_terbaru' => $rekap->pelanggaran(8)->map(fn ($v) => [
-                'waktu' => $v->waktu?->format('H:i:s'),
-                'nama'  => $v->nama,
-                'kelas' => $v->kelas,
-                'jenis' => $v->jenis,
+                'id'      => $v->id, 
+                'user_id' => $v->user_id,                 
+                'waktu'   => $v->waktu?->format('H:i:s'),
+                'nama'    => $v->nama,
+                'kelas'   => $v->kelas,
+                'jenis'   => $v->jenis,
             ]),
         ]);
     }
