@@ -238,9 +238,17 @@
 @endsection
 
 @push('scripts')
+{{-- Nilai dari server untuk script di bawah, dibaca lewat atribut data supaya script bebas sintaks Blade --}}
+<div id="data-pantau" hidden
+     data-url="{{ route('guru.kuis.hasil.pantau', [$kuis] + $paramKelas) }}"
+     data-kunci-suara="pantau-suara-{{ $kuis->id }}"
+     data-suara-peringatan="{{ asset('sounds/peringatan.mp3') }}"
+     data-suara-terkunci="{{ asset('sounds/terkunci.mp3') }}"
+     data-csrf="{{ csrf_token() }}"></div>
 <script>
 (function () {
-    const url = @json(route('guru.kuis.hasil.pantau', [$kuis] + $paramKelas));
+    const dataPantau = document.getElementById('data-pantau').dataset;
+    const url = dataPantau.url;
     const daftar = document.getElementById('daftar-live');
     const kosong = document.getElementById('live-kosong');
     const log = document.getElementById('log-live');
@@ -249,11 +257,11 @@
     const liveTeks = document.getElementById('live-teks');
     let timer = null;
 
-    const keySuara = 'pantau-suara-{{ $kuis->id }}';
+    const keySuara = dataPantau.kunciSuara;
     let suaraAktif = localStorage.getItem(keySuara) !== 'mati';
     const btnSuara = document.getElementById('btn-suara');
-    const audioPeringatan = new Audio(@json(asset('sounds/peringatan.mp3')));
-    const audioTerkunci = new Audio(@json(asset('sounds/terkunci.mp3')));
+    const audioPeringatan = new Audio(dataPantau.suaraPeringatan);
+    const audioTerkunci = new Audio(dataPantau.suaraTerkunci);
     audioPeringatan.preload = 'auto';
     audioTerkunci.preload = 'auto';
     let sudahInteraksi = false;
@@ -284,6 +292,7 @@
         const adaPelanggaranBaru = violationIds.some(id => !seenViolationIds.has(id));
         const adaTerkunciBaru = lockedIds.some(id => !seenLocked.has(id));
         violationIds.forEach(id => seenViolationIds.add(id));
+        [...seenLocked].forEach(id => { if (!lockedIds.includes(id)) seenLocked.delete(id); });
         lockedIds.forEach(id => seenLocked.add(id));
 
         if (!inisialisasiPantau && suaraAktif && sudahInteraksi) {
@@ -341,7 +350,7 @@
         try {
             const res = await fetch(btn.dataset.buka, {
                 method: 'POST', credentials: 'same-origin',
-                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) },
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': dataPantau.csrf },
             });
             if (!res.ok) throw new Error(res.status);
             ambil();
