@@ -27,8 +27,11 @@
 </style>
 
 <div class="alert alert-info">
-    Ada dua cara membuka blokir. <b>Unlock</b> langsung membuka blokir dan mereset jumlah pelanggaran siswa menjadi 0.
-    <b>Buat Token</b> menerbitkan kode 6 karakter (berlaku {{ \App\Models\UnlockToken::TTL_MINUTES }} menit) yang dimasukkan siswa sendiri di aplikasi untuk membuka kuncinya.
+    <div>
+        <div style="margin-bottom:4px">Ada dua cara membuka blokir siswa:</div>
+        <div><b>Unlock</b>: langsung membuka blokir dan mereset jumlah pelanggaran siswa menjadi 0.</div>
+        <div><b>Buat Token</b>: menerbitkan kode 6 karakter (berlaku {{ \App\Models\UnlockToken::TTL_MINUTES }} menit) yang dimasukkan siswa sendiri di aplikasi untuk membuka kuncinya.</div>
+    </div>
 </div>
 
 @if ($baru = session('token_baru'))
