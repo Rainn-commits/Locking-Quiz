@@ -82,7 +82,7 @@ class Quiz extends Model
     protected function imageUrl(): Attribute
     {
         return Attribute::get(fn (): ?string => $this->image_path
-            ? Storage::disk('public')->url($this->image_path)
+            ? Storage::disk('public')-> url($this->image_path)
             : null);
     }
 

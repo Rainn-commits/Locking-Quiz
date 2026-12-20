@@ -79,6 +79,10 @@
     margin: 10px 0 0; padding: 8px 12px; border-radius: 10px;
     background: var(--ungu-muda); font-size: 13.5px; white-space: pre-line;
 }
+.soal-alasan {
+    margin: 10px 0 0; padding: 8px 12px; border-radius: 10px;
+    background: var(--ungu-muda); font-size: 13.5px; white-space: pre-line;
+}
 </style>
 
 @if (session('csv_errors'))
@@ -188,6 +192,7 @@
                             </form>
                         </div>
                     </div>
+
 
                     <div class="opsi-list">
                         @foreach ($soal->options as $i => $opsi)

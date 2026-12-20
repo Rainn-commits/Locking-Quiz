@@ -39,15 +39,27 @@ class PelanggaranController extends Controller
         $maks = (int) ($attempt->quiz->max_violations ?? Quiz::DEFAULT_MAKS_PELANGGARAN);
 
         $jumlah = DB::transaction(function () use ($attempt, $siswa, $data) {
-            $attempt->violations()->create([
-                'user_id' => $siswa->id,
-                'type'    => $data['jenis'],
-                'detail'  => $data['keterangan'] ?? null,
-            ]);
-            $siswa->increment('jumlah_pelanggaran');
+    QuizAttempt::whereKey($attempt->id)->lockForUpdate()->first();
 
-            return $attempt->violations()->count() - (int) $attempt->violation_offset;
-        });
+    $detail = $data['keterangan'] ?? null;
+
+    // Kiriman ulang dari HP (keterangan sama) tidak dihitung dua kali.
+    $sudahAda = $detail !== null && $attempt->violations()
+        ->where('type', $data['jenis'])
+        ->where('detail', $detail)
+        ->exists();
+
+    if (! $sudahAda) {
+        $attempt->violations()->create([
+            'user_id' => $siswa->id,
+            'type'    => $data['jenis'],
+            'detail'  => $detail,
+        ]);
+        $siswa->increment('jumlah_pelanggaran');
+    }
+
+    return $attempt->violations()->count() - (int) $attempt->violation_offset;
+});
 
         if ($jumlah >= $maks) {
             $siswa->ban();

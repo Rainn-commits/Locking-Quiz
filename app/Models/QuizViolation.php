@@ -17,6 +17,7 @@ class QuizViolation extends Model
         'rekam_layar'     => 'Merekam layar',
         'notifikasi'      => 'Membuka notifikasi',
         'lainnya'         => 'Pelanggaran lain',
+        'overlay'         => 'Aplikasi lain menutupi layar',
     ];
 
     protected $fillable = [

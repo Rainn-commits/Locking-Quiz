@@ -30,6 +30,7 @@ class QuestionController extends Controller
         'points.integer'           => 'Poin soal harus berupa angka bulat.',
         'points.between'           => 'Poin soal harus antara 1 dan 100.',
         'explanation.max'          => 'Alasan maksimal 2000 karakter.',
+        'explanation.max'          => 'Alasan maksimal 2000 karakter.',
     ];
 
     public function create(Quiz $quiz)

@@ -158,95 +158,95 @@ class AuthController extends Controller
     }
     public function forgotPassword(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-        ]);
-
-        $user = User::where('email', $data['email'])->first();
-
-        if (! $user) {
-            return response()->json([
-                'message' => 'Jika email terdaftar, OTP telah dikirim.'], 200);
-        }
-
-        $this->sendOtpEmail($user);
-
-        return response()->json(['message' => 'Jika email terdaftar, OTP telah dikirim.']);
+        return $this->kirimOtpNetral($request);
     }
 
     public function resendOtp(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-        ]);
+        return $this->kirimOtpNetral($request);
+    }
 
-        $user = User::where('email', $data['email'])->first();
+    private function kirimOtpNetral(Request $request): JsonResponse
+    {
+        $data = $request->validate(
+            ['email' => ['required', 'email']],
+            ['email.email' => 'Format email tidak valid.']
+        );
 
-        if (! $user) {
-            return response()->json([
-                'message' => 'Jika email terdaftar, OTP telah dikirim.'], 200);
+        $user = $this->cariUserUntukReset($data['email']);
+
+        if ($user) {
+            $this->sendOtpEmail($user);
         }
-
-        $this->sendOtpEmail($user);
 
         return response()->json(['message' => 'Jika email terdaftar, OTP telah dikirim.']);
-    }
+    }public function verifyOtp(Request $request): JsonResponse
+{
+    $data = $request->validate([
+        'email' => ['required', 'email'],
+        'otp'   => ['required', 'string', 'digits:6'],
+    ], [
+        'email.email' => 'Format email tidak valid.',
+        'otp.digits'  => 'OTP harus 6 digit.',
+    ]);
 
-    public function verifyOtp(Request $request): JsonResponse
-    {
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-            'otp'   => ['required', 'string', 'digits:6'],
+    $user = $this->cariUserUntukReset($data['email']);
+
+    if (! $user) {
+        throw ValidationException::withMessages([
+            'otp' => ['OTP tidak ditemukan atau sudah kedaluwarsa.'],
         ]);
-
-        $user = User::where('email', $data['email'])->first();
-
-        if (! $user) {
-            throw ValidationException::withMessages([
-                'email' => ['Email tidak ditemukan.'],
-            ]);
-        }
-
-        $otp = $this->ambilOtpAktif($user);
-        $this->validasiOtp($otp, $data['otp']);
-
-        $otp->update(['verified_at' => now()]);
-
-        return response()->json(['message' => 'OTP berhasil diverifikasi.']);
     }
 
-    public function resetPassword(Request $request): JsonResponse
-    {
-        $data = $request->validate([
-            'email'                 => ['required', 'email'],
-            'otp'                   => ['required', 'string', 'digits:6'],
-            'password'              => ['required', 'string', 'min:8', 'confirmed'],
+    $otp = $this->ambilOtpAktif($user);
+    $this->validasiOtp($otp, $data['otp']);
+
+    $otp->update(['verified_at' => now()]);
+
+    return response()->json(['message' => 'OTP berhasil diverifikasi.']);
+}
+public function resetPassword(Request $request): JsonResponse
+{
+    $data = $request->validate([
+        'email'    => ['required', 'email'],
+        'otp'      => ['required', 'string', 'digits:6'],
+        'password' => ['required', 'string', 'min:8', 'confirmed'],
+    ], [
+        'email.email'        => 'Format email tidak valid.',
+        'otp.digits'         => 'OTP harus 6 digit.',
+        'password.min'       => 'Password minimal 8 karakter.',
+        'password.confirmed' => 'Konfirmasi password tidak cocok.',
+    ]);
+
+    $user = $this->cariUserUntukReset($data['email']);
+
+    if (! $user) {
+        throw ValidationException::withMessages([
+            'otp' => ['OTP tidak ditemukan atau sudah kedaluwarsa.'],
         ]);
-
-        $user = User::where('email', $data['email'])->first();
-
-        if (! $user) {
-            throw ValidationException::withMessages([
-                'email' => ['Email tidak ditemukan.'],
-            ]);
-        }
-
-        $otp = $this->ambilOtpAktif($user);
-        $this->validasiOtp($otp, $data['otp']);
-
-        if (! $otp->verified_at) {
-            throw ValidationException::withMessages([
-                'otp' => ['OTP belum diverifikasi.'],
-            ]);
-        }
-
-        $user->resetPassword($data['password']);
-        $otp->update(['used' => true]);
-
-        return response()->json(['message' => 'Password berhasil direset.']);
     }
+
+    $otp = $this->ambilOtpAktif($user);
+    $this->validasiOtp($otp, $data['otp']);
+
+    if (! $otp->verified_at) {
+        throw ValidationException::withMessages([
+            'otp' => ['OTP belum diverifikasi.'],
+        ]);
+    }
+
+    $user->resetPassword($data['password']);
+    $otp->update(['used' => true]);
+
+    return response()->json(['message' => 'Password berhasil direset.']);
+}
     private function sendOtpEmail(User $user): void
     {
+
+        $terakhir = PasswordResetOtp::where('user_id', $user->id)->latest()->first();
+        if ($terakhir && $terakhir->created_at->gt(now()->subSeconds(60))) {
+            return;
+        }
         PasswordResetOtp::where('user_id', $user->id)
             ->where('used', false)
             ->update(['used' => true]);        
@@ -311,4 +311,11 @@ class AuthController extends Controller
 
         return array_merge($user->toArray(), ['siswa' => $siswa]);
     }
+
+    private function cariUserUntukReset(string $email): ?User
+{
+    $user = User::where('email', $email)->first();
+
+    return ($user && $user->bisaDiresetPassword()) ? $user : null;
+}
 }
