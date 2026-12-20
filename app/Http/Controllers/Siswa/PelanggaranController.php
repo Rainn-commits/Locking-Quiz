@@ -13,6 +13,8 @@ use Illuminate\Validation\Rule;
 
 class PelanggaranController extends Controller
 {
+    private const JEDA_KIRIM_ULANG = 2;
+
     public function store(Request $request, QuizAttempt $attempt)
     {
         $siswa = $request->user();
@@ -39,27 +41,27 @@ class PelanggaranController extends Controller
         $maks = (int) ($attempt->quiz->max_violations ?? Quiz::DEFAULT_MAKS_PELANGGARAN);
 
         $jumlah = DB::transaction(function () use ($attempt, $siswa, $data) {
-    QuizAttempt::whereKey($attempt->id)->lockForUpdate()->first();
+            QuizAttempt::whereKey($attempt->id)->lockForUpdate()->first();
 
-    $detail = $data['keterangan'] ?? null;
+            $detail = $data['keterangan'] ?? null;
 
-    // Kiriman ulang dari HP (keterangan sama) tidak dihitung dua kali.
-    $sudahAda = $detail !== null && $attempt->violations()
-        ->where('type', $data['jenis'])
-        ->where('detail', $detail)
-        ->exists();
+            $sudahAda = $detail !== null && $attempt->violations()
+                ->where('type', $data['jenis'])
+                ->where('detail', $detail)
+                ->where('created_at', '>=', now()->subSeconds(self::JEDA_KIRIM_ULANG))
+                ->exists();
 
-    if (! $sudahAda) {
-        $attempt->violations()->create([
-            'user_id' => $siswa->id,
-            'type'    => $data['jenis'],
-            'detail'  => $detail,
-        ]);
-        $siswa->increment('jumlah_pelanggaran');
-    }
+            if (! $sudahAda) {
+                $attempt->violations()->create([
+                    'user_id' => $siswa->id,
+                    'type'    => $data['jenis'],
+                    'detail'  => $detail,
+                ]);
+                $siswa->increment('jumlah_pelanggaran');
+            }
 
-    return $attempt->violations()->count() - (int) $attempt->violation_offset;
-});
+            return $attempt->violations()->count() - (int) $attempt->violation_offset;
+        });
 
         if ($jumlah >= $maks) {
             $siswa->ban();

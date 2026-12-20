@@ -249,17 +249,9 @@
                         </div>
                     @endforeach
 
-                @error('options') <span class="error">{{ $message }}</span> @enderror
-                @error('correct') <span class="error">{{ $message }}</span> @enderror
-            </div>
-
-            <div class="field">
-                <label for="explanation">Alasan / Pembahasan <span class="muted">(opsional)</span></label>
-                <span class="hint">Ditampilkan ke siswa di halaman pembahasan, setelah jadwal kuis berakhir. Jelaskan kenapa jawaban yang benar itu benar.</span>
-                <textarea id="explanation" name="explanation" rows="4" maxlength="2000"
-                          class="input @error('explanation') is-invalid @enderror"
-                          placeholder="Contoh: Lawan dari kata rajin adalah malas.">{{ old('explanation', $soal->explanation) }}</textarea>
-                @error('explanation') <span class="error">{{ $message }}</span> @enderror
+                    @error('options') <span class="error" style="display:block;margin-top:10px">{{ $message }}</span> @enderror
+                    @error('correct') <span class="error" style="display:block;margin-top:10px">{{ $message }}</span> @enderror
+                </div>
             </div>
 
             <div class="card" style="margin-top:18px">
