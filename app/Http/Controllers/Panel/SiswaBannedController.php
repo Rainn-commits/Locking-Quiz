@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\UnlockToken;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -33,7 +34,13 @@ class SiswaBannedController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.banned.index', compact('banned', 'q'));
+        $tokenAktif = UnlockToken::whereIn('student_id', $banned->pluck('id'))
+            ->whereNull('used_at')
+            ->where('expires_at', '>', now())
+            ->get()
+            ->keyBy('student_id');
+
+        return view('admin.banned.index', compact('banned', 'q', 'tokenAktif'));
     }
 
     public function unlock(Request $request, User $siswa)
@@ -57,5 +64,24 @@ class SiswaBannedController extends Controller
         }
 
         return back()->with('success', "{$siswa->count()} siswa berhasil di-unlock.");
+    }
+
+    public function token(Request $request, User $siswa)
+    {
+        abort_unless($siswa->role === 'siswa', 404);
+
+        if (! $siswa->is_banned) {
+            return back()->with('error', "Siswa {$siswa->name} tidak sedang diblokir.");
+        }
+
+        $token = UnlockToken::issueFor($siswa, $request->user());
+
+        AuditLog::record($request->user(), 'issue_unlock_token', 'unlock_tokens', $token->id, $request->ip());
+
+        return back()->with('token_baru', [
+            'nama'    => $siswa->siswa?->nama_lengkap ?? $siswa->name,
+            'token'   => $token->token,
+            'berlaku' => $token->expires_at->translatedFormat('H:i'),
+        ]);
     }
 }

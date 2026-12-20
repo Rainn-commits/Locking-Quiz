@@ -45,6 +45,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('siswa-banned', [Panel\SiswaBannedController::class, 'index'])->name('banned.index');
         Route::post('siswa-banned/unlock-semua', [Panel\SiswaBannedController::class, 'unlockAll'])->name('banned.unlock-all');
         Route::post('siswa-banned/{siswa}/unlock', [Panel\SiswaBannedController::class, 'unlock'])->name('banned.unlock');
+        Route::post('siswa-banned/{siswa}/token', [Panel\SiswaBannedController::class, 'token'])->name('banned.token');
         Route::get('reset-password', [Panel\PasswordController::class, 'index'])->name('password.index');
         Route::get('reset-password/{user}', [Panel\PasswordController::class, 'edit'])->name('password.edit');
         Route::put('reset-password/{user}', [Panel\PasswordController::class, 'update'])->name('password.update');
