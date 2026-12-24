@@ -76,11 +76,11 @@ Proyek dikembangkan dengan metode **Prototype**: kebutuhan dikumpulkan, prototip
 
 | No | Nama | NIM | Peran |
 |:--:|------|-----|-------|
-| 1 | Zevina Ayu Puspita Anggreini | 2305101039 | Ketua / Project Manager |
-| 2 | Dani Tri Prayogo | 2305101051 | Analis, Programmer |
-| 3 | Yuliana Puspita Sari | 2305101066 | Programmer (Aplikasi Mobile) |
-| 4 | Marwa Fauziah Afandy | 2305101043 | Programmer |
-| 5 | Yanuar Andina Rahayu | 2305101065 | Programmer (Backend & Web), Tester / QA |
+| 1 | Zevina Ayu Puspita Anggreini | 2305101039 | Project Manager |
+| 2 | Dani Tri Prayogo | 2305101051 | Analis, Programmer (Backend) |
+| 3 | Yuliana Puspita Sari | 2305101066 | Programmer (Frontend: Aplikasi Mobile) |
+| 4 | Marwa Fauziah Afandy | 2305101043 | Programmer (Backend) |
+| 5 | Yanuar Andina Rahayu | 2305101065 | Programmer (Backend), Tester / QA |
 
 **Dosen Pengampu:** Sri Anardani, S.Kom., M.T.
 
