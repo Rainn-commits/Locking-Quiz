@@ -83,6 +83,7 @@ Proyek dikembangkan dengan metode **Prototype**: kebutuhan dikumpulkan, prototip
 | 5 | Yanuar Andina Rahayu | 2305101065 | Programmer (Backend), Tester / QA |
 
 **Dosen Pengampu:** Moch Yusuf Asyhari, S.Tr.Kom., M.Kom.
+**Mata Kuliah:** Pemrograman Bergerak
 
 ---
 
